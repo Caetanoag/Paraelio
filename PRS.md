@@ -78,4 +78,13 @@ archive's recorded backend revision describes the bundled executable.
 
 ### Verification Results
 
-<!-- Populate with workflow, package, runtime, and publication results during implementation. -->
+- Local Release build and archive extraction passed with a freshly built
+  backend. Verified both executable versions, source SHAs, the bundled
+  license, and the SHA-256 checksum.
+- Four publication tests passed against a simulated GitHub CLI. Validated
+  workflow YAML, Bash syntax, and Ruff checks for the Python tests.
+- The packaged backend translation test passed. The two real IPC and MPRIS
+  cases stopped at D-Bus startup because the local sandbox denied the socket
+  bind. The GUI lifecycle test needs an Xvfb runner.
+- GitHub Actions validation on Ubuntu 24.04, the GUI lifecycle test, and
+  release publication are pending.

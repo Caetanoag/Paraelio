@@ -15,12 +15,12 @@ authorization for pushes, PR creation, and merges.
 | --- | --- |
 | Branch | `feature-bundled-backend-release` |
 | Dependencies | Read-only access to the private backend from a trusted QuickMusic release workflow |
-| Implementation | Planned |
+| Implementation | Pending CI verification |
 | Merge | Pending |
 
 - [ ] Build a Linux x86_64 archive from a QuickMusic version tag and the
   commit at the tip of `Caetanoag/muse-backend`'s `main` when the build starts.
-- [ ] Include the backend executable and license in the existing
+- [x] Include the backend executable and license in the existing
   `quickmusic-runtime/` layout and record both source commit SHAs.
 - [ ] Verify the package before publishing it and its SHA-256 checksum to
   GitHub Releases in [Caetanoag/quickmusic](https://github.com/Caetanoag/quickmusic).
