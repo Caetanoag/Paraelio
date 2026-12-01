@@ -16,9 +16,8 @@
 - Preserve unrelated work and data. Keep credentials, tokens, personal paths,
   and machine-specific settings out of the repository.
 - Keep changes within this project unless the user authorizes a broader scope.
-  Obtain explicit authorization for destructive operations, commits, pushes,
-  or Git history changes. Use concise English Conventional Commit messages
-  and keep each commit focused when commits are authorized.
+  Obtain explicit authorization before destructive operations, pushes, or
+  rewriting Git history.
 - Write code, identifiers, comments, and technical documentation in English.
   Respond to the user in Brazilian Portuguese unless asked otherwise.
 
@@ -103,7 +102,7 @@ Report checks actually run and unresolved limitations.
 ## Git
 
 - Preserve unrelated uncommitted changes.
-- Do not create commits, push changes, or modify Git history without explicit authorization.
+- Always commit your own changes locally before completing the task.
 - Follow the Conventional Commits specification unless explicitly instructed otherwise.
 - Keep commit messages short, descriptive, and written in English.
 - Prefer small, atomic commits, ideally one file per commit.

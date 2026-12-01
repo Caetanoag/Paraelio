@@ -5,7 +5,7 @@
 Follow [AGENTS.md](AGENTS.md) and the acceptance criteria in [PRS.md](PRS.md).
 Implement each feature from an updated `main` in one branch and one PR.
 Start the next feature after the preceding feature is merged. Obtain explicit
-authorization for commits, pushes, PR creation, and merges.
+authorization for pushes, PR creation, and merges.
 
 ## Planned Features
 
