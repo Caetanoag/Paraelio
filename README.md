@@ -24,7 +24,7 @@ Then configure a QuickMuse build with that checkout and stage the installation.
 
 ```sh
 cmake -S . -B build/package -DCMAKE_BUILD_TYPE=Release \
-  -DMUSE_BACKEND_DIR="$(cd ../muse-backend && pwd)"
+  -DMUSE_BACKEND_DIR="$(cd ../muse-backend && pwd)" -DCMAKE_INSTALL_BINDIR=bin
 cmake --build build/package
 cmake --install build/package --prefix "$PWD/build/quickmuse-linux"
 tar -czf build/quickmuse-linux.tar.gz -C build quickmuse-linux
@@ -47,6 +47,45 @@ Existing account and session files are reused from the usual XDG locations.
 ./quickmuse-linux/bin/quickmuse-runtime/muse-backend setup
 ./quickmuse-linux/bin/quickmuse
 ```
+
+## Install on Linux
+
+After compiling the package build, choose one of these installers and run it
+from the checkout root. Each uses `build/package` by default.
+
+```sh
+./scripts/install.sh --local
+./scripts/install.py --local
+c++ -std=c++17 -O2 "$PWD/scripts/install.cpp" -o build/install-quickmuse
+./build/install-quickmuse --local
+```
+
+The C++ compile command uses the absolute source path so the installer can
+find the checkout when launched from another directory. The Python installer
+requires Python 3.
+
+All three installers accept the same options. Use `--local` to install under
+`$HOME/.local/bin` or `--global` to install under `/usr/local/bin`. Run the
+installer as your regular user. For a global install it calls `sudo` when
+copying to a destination that requires elevated permissions. Use `--help` to
+see the available options.
+
+Use `--build-dir PATH` to select another compiled package build. The build
+must have `MUSE_BACKEND_DIR` set and `CMAKE_INSTALL_BINDIR=bin`.
+
+```sh
+./scripts/install.sh --local --build-dir "/path/to/package build"
+./scripts/install.py --local --check
+./build/install-quickmuse --global --check
+```
+
+Installation places `quickmuse-runtime/muse-backend` and
+`quickmuse-runtime/LICENSE` next to `quickmuse` in the selected bin directory.
+The installers check that both executables run with `--version` and that the
+license is readable and nonempty. Use `--check` with either destination to run
+these checks on an existing installation without copying files or accessing
+the build. The version checks do not cover playback sessions, login, or all
+runtime dependencies.
 
 ## Run
 
