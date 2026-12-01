@@ -15,7 +15,7 @@ USAGE = """Usage: install.py (--local | --global) [--build-dir PATH] [--check]
   --build-dir PATH  Use a packaged build (default: build/package in the checkout)
   --check           Verify the installed files and versions without using the build"""
 
-RUNTIME = Path("quickmuse-runtime")
+RUNTIME = Path("quickmusic-runtime")
 BACKEND = RUNTIME / "muse-backend"
 LICENSE = RUNTIME / "LICENSE"
 
@@ -38,18 +38,18 @@ def validate_cache(build_dir):
         raise RuntimeError(f"reading the build cache: {cache}: {error}") from error
 
     if (
-        entries.get(b"CMAKE_PROJECT_NAME") != b"QuickMuse"
+        entries.get(b"CMAKE_PROJECT_NAME") != b"QuickMusic"
         or not entries.get(b"MUSE_BACKEND_DIR")
         or entries.get(b"CMAKE_INSTALL_BINDIR") != b"bin"
     ):
         raise RuntimeError(
-            f"validating {cache}: expected a QuickMuse build with "
+            f"validating {cache}: expected a QuickMusic build with "
             "MUSE_BACKEND_DIR set and CMAKE_INSTALL_BINDIR=bin"
         )
 
 
 def validate_files(stage, directory):
-    for executable in (directory / "quickmuse", directory / BACKEND):
+    for executable in (directory / "quickmusic", directory / BACKEND):
         if not os.path.isfile(executable) or not os.access(executable, os.X_OK):
             raise RuntimeError(f"{stage}: missing or non-executable file: {executable}")
 
@@ -86,7 +86,7 @@ def install(build_dir, destination, use_global):
     validate_cache(build_dir)
     try:
         temporary_dir = Path(os.getenv("TMPDIR") or "/tmp").absolute()
-        staging = tempfile.TemporaryDirectory(prefix="quickmuse-install.", dir=temporary_dir)
+        staging = tempfile.TemporaryDirectory(prefix="quickmusic-install.", dir=temporary_dir)
     except OSError as error:
         raise RuntimeError(f"creating the temporary install prefix: {error}") from error
 
@@ -95,12 +95,12 @@ def install(build_dir, destination, use_global):
         environment = os.environ.copy()
         environment.pop("DESTDIR", None)
         run(
-            f"staging the QuickMuse build: {build_dir}",
+            f"staging the QuickMusic build: {build_dir}",
             ["cmake", "--install", build_dir, "--prefix", stage],
             env=environment,
         )
         validate_files("validating staged files", stage / "bin")
-        for path, permissions in ((BACKEND, "755"), (LICENSE, "644"), (Path("quickmuse"), "755")):
+        for path, permissions in ((BACKEND, "755"), (LICENSE, "644"), (Path("quickmusic"), "755")):
             copy_file(stage / "bin" / path, destination / path, permissions, use_global)
 
 
@@ -149,7 +149,7 @@ def main():
             install(build_dir, destination, use_global)
 
         validate_files("validating installed files", destination)
-        launcher = destination / "quickmuse"
+        launcher = destination / "quickmusic"
         backend = destination / BACKEND
         run(
             f"running {launcher} --version",
@@ -157,7 +157,7 @@ def main():
             env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
         )
         run(f"running {backend} --version", [backend, "--version"])
-        print(f"{'Verified' if check else 'Installed'} QuickMuse at {launcher}")
+        print(f"{'Verified' if check else 'Installed'} QuickMusic at {launcher}")
     except (OSError, RuntimeError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1

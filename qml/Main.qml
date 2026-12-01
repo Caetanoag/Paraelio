@@ -16,7 +16,7 @@ ApplicationWindow {
     property color accent: player.accent
     property string noticeMessage
 
-    title: "QuickMuse"
+    title: "QuickMusic"
     width: 1060
     height: 760
     minimumWidth: 520
@@ -186,7 +186,7 @@ ApplicationWindow {
 
                 Text {
                     visible: window.width >= 700
-                    text: "QuickMuse"
+                    text: "QuickMusic"
                     color: "#f5f6ff"
                     font.pixelSize: 18
                     font.weight: Font.DemiBold

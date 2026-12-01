@@ -1,6 +1,6 @@
-# QuickMuse
+# QuickMusic
 
-QuickMuse is a Linux desktop player for [muse-backend](../muse-backend/API.md).
+QuickMusic is a Linux desktop player for [muse-backend](../muse-backend/API.md).
 The Qt Quick interface takes its circular artwork, blurred backdrop,
 artwork-derived accents, and compact control bar from the Muse Quickshell overlay.
 The radial markers show track progress.
@@ -20,18 +20,18 @@ cmake --build build
 
 Build `dist/muse-backend` in the backend checkout using its
 [standalone build instructions](../muse-backend/DEVELOPMENT.md#development-validation-and-packaging).
-Then configure a QuickMuse build with that checkout and stage the installation.
+Then configure a QuickMusic build with that checkout and stage the installation.
 
 ```sh
 cmake -S . -B build/package -DCMAKE_BUILD_TYPE=Release \
   -DMUSE_BACKEND_DIR="$(cd ../muse-backend && pwd)" -DCMAKE_INSTALL_BINDIR=bin
 cmake --build build/package
-cmake --install build/package --prefix "$PWD/build/quickmuse-linux"
-tar -czf build/quickmuse-linux.tar.gz -C build quickmuse-linux
+cmake --install build/package --prefix "$PWD/build/quickmusic-linux"
+tar -czf build/quickmusic-linux.tar.gz -C build quickmusic-linux
 ```
 
-The archive contains a relocatable directory. Keep `quickmuse-runtime/` beside
-`quickmuse` after extracting or moving it. That runtime directory contains the
+The archive contains a relocatable directory. Keep `quickmusic-runtime/` beside
+`quickmusic` after extracting or moving it. That runtime directory contains the
 backend executable and its license. The current backend executable adds about
 124 MiB before compression.
 
@@ -44,8 +44,8 @@ Set up YouTube Music with the bundled executable if you need to authenticate.
 Existing account and session files are reused from the usual XDG locations.
 
 ```sh
-./quickmuse-linux/bin/quickmuse-runtime/muse-backend setup
-./quickmuse-linux/bin/quickmuse
+./quickmusic-linux/bin/quickmusic-runtime/muse-backend setup
+./quickmusic-linux/bin/quickmusic
 ```
 
 ## Install on Linux
@@ -56,8 +56,8 @@ from the checkout root. Each uses `build/package` by default.
 ```sh
 ./scripts/install.sh --local
 ./scripts/install.py --local
-c++ -std=c++17 -O2 "$PWD/scripts/install.cpp" -o build/install-quickmuse
-./build/install-quickmuse --local
+c++ -std=c++17 -O2 "$PWD/scripts/install.cpp" -o build/install-quickmusic
+./build/install-quickmusic --local
 ```
 
 The C++ compile command uses the absolute source path so the installer can
@@ -76,11 +76,11 @@ must have `MUSE_BACKEND_DIR` set and `CMAKE_INSTALL_BINDIR=bin`.
 ```sh
 ./scripts/install.sh --local --build-dir "/path/to/package build"
 ./scripts/install.py --local --check
-./build/install-quickmuse --global --check
+./build/install-quickmusic --global --check
 ```
 
-Installation places `quickmuse-runtime/muse-backend` and
-`quickmuse-runtime/LICENSE` next to `quickmuse` in the selected bin directory.
+Installation places `quickmusic-runtime/muse-backend` and
+`quickmusic-runtime/LICENSE` next to `quickmusic` in the selected bin directory.
 The installers check that both executables run with `--version` and that the
 license is readable and nonempty. Use `--check` with either destination to run
 these checks on an existing installation without copying files or accessing
@@ -89,17 +89,17 @@ runtime dependencies.
 
 ## Run
 
-The packaged QuickMuse reuses a backend listening on the default socket. If
-the socket is missing or refuses the first connection, QuickMuse starts the
-bundled backend. Closing the window gives a backend started by QuickMuse up
+The packaged QuickMusic reuses a backend listening on the default socket. If
+the socket is missing or refuses the first connection, QuickMusic starts the
+bundled backend. Closing the window gives a backend started by QuickMusic up
 to 10 seconds to shut down and save the session. An already running service
-continues running after QuickMuse closes.
+continues running after QuickMusic closes.
 
 For a development build with an empty `MUSE_BACKEND_DIR`, set up your account
 with `muse-backend setup` if needed. Start `muse-backend serve` in one terminal
-and run `./build/quickmuse` in another.
+and run `./build/quickmusic` in another.
 
-QuickMuse uses `$XDG_RUNTIME_DIR/muse-backend.sock` by default. If
+QuickMusic uses `$XDG_RUNTIME_DIR/muse-backend.sock` by default. If
 `XDG_RUNTIME_DIR` is unset, it uses `muse-backend/muse-backend.sock` under
 `XDG_CONFIG_HOME` or `~/.config`. Use `--socket /path/to/muse-backend.sock` to
 connect exclusively to a specific instance. The player reconnects

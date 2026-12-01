@@ -2,7 +2,7 @@
 
 ## Purpose and scope
 
-- QuickMuse is a Linux desktop client built with C++17, Qt 6.7+, and QML.
+- QuickMusic is a Linux desktop client built with C++17, Qt 6.7+, and QML.
   Playback, YouTube Music authentication, and session persistence belong to
   `muse-backend`. Use the backend's documented IPC commands for those operations.
 - Use [README.md](README.md) for build and run instructions and the

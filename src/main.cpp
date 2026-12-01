@@ -11,9 +11,9 @@
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
-    QGuiApplication::setApplicationName("QuickMuse");
+    QGuiApplication::setApplicationName("QuickMusic");
     QGuiApplication::setApplicationVersion("0.1.0");
-    QGuiApplication::setDesktopFileName("quickmuse");
+    QGuiApplication::setDesktopFileName("quickmusic");
 
     QCommandLineParser parser;
     parser.setApplicationDescription("Qt music player for muse-backend");
@@ -29,9 +29,9 @@ int main(int argc, char *argv[])
         QGuiApplication::setFont(QFont("Noto Sans"));
     QQuickStyle::setStyle("Basic");
     QString backendPath;
-#ifdef QUICKMUSE_BACKEND_PATH
+#ifdef QUICKMUSIC_BACKEND_PATH
     if (!parser.isSet(socketOption))
-        backendPath = QDir(app.applicationDirPath()).filePath(QStringLiteral(QUICKMUSE_BACKEND_PATH));
+        backendPath = QDir(app.applicationDirPath()).filePath(QStringLiteral(QUICKMUSIC_BACKEND_PATH));
 #endif
     PlayerController controller(parser.value(socketOption), backendPath);
     app.setQuitOnLastWindowClosed(false);
@@ -43,7 +43,7 @@ int main(int argc, char *argv[])
     engine.addImageProvider("artwork", controller.createArtworkProvider());
     engine.setInitialProperties({{"player", QVariant::fromValue(&controller)},
                                  {"startFullscreen", parser.isSet(fullscreenOption)}});
-    engine.loadFromModule("QuickMuse", "Main");
+    engine.loadFromModule("QuickMusic", "Main");
     if (engine.rootObjects().isEmpty())
         return 1;
 
