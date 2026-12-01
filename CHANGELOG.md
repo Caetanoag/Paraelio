@@ -8,10 +8,19 @@
   playback controls, seeking, volume, shuffle, repeat, and fullscreen mode.
 - Search for songs, videos, albums, artists, and playlists. Browse your
   library and listening history, and play or queue tracks and collections.
-- Open the queue with Ctrl+J to play, move, remove, or clear entries.
-  Duplicate tracks can be managed individually.
+- Open search with Ctrl+F, toggle fullscreen with F11, and open the queue
+  with Ctrl+J. Play, move, or remove individual queue entries, including
+  duplicate tracks, or clear the entire queue.
 - Optional Linux package with a bundled backend. QuickMusic reuses a service
-  on the default socket when available, reconnects after interruptions, and
-  shuts down the bundled process it started when the window closes.
+  on the default socket or starts its bundled backend if the socket is
+  unavailable at startup. It reconnects after interruptions and shuts down
+  the process it started when the window closes. Use `--socket` to select
+  a specific backend instance.
 - Shell, Python, and C++ installers for per-user and system-wide installations.
   Use `--check` to verify the installed executables and backend license.
+
+### Changed
+
+- The app is now named QuickMusic. Launch it with `quickmusic`. Packaged
+  installations keep the bundled backend in `quickmusic-runtime/` beside
+  the executable.
