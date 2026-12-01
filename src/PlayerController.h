@@ -1,0 +1,176 @@
+#pragma once
+
+#include "Artwork.h"
+#include "SocketClient.h"
+
+#include <QJsonArray>
+#include <QList>
+#include <QTimer>
+#include <QVariant>
+#include <QtQmlIntegration/qqmlintegration.h>
+
+class PlayerController final : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+    QML_UNCREATABLE("The application owns the player")
+
+    Q_PROPERTY(bool connected READ connected NOTIFY connectionChanged FINAL)
+    Q_PROPERTY(QString connectionError READ connectionError NOTIFY connectionChanged FINAL)
+    Q_PROPERTY(QString playbackError READ playbackError NOTIFY statusChanged FINAL)
+    Q_PROPERTY(QVariantMap track READ track NOTIFY trackChanged FINAL)
+    Q_PROPERTY(QUrl cover READ cover NOTIFY artworkChanged FINAL)
+    Q_PROPERTY(QUrl backdrop READ backdrop NOTIFY artworkChanged FINAL)
+    Q_PROPERTY(QColor accent READ accent NOTIFY artworkChanged FINAL)
+    Q_PROPERTY(bool playing READ playing NOTIFY statusChanged FINAL)
+    Q_PROPERTY(double position READ position NOTIFY statusChanged FINAL)
+    Q_PROPERTY(double duration READ duration NOTIFY statusChanged FINAL)
+    Q_PROPERTY(int volume READ volume NOTIFY statusChanged FINAL)
+    Q_PROPERTY(bool shuffle READ shuffle NOTIFY statusChanged FINAL)
+    Q_PROPERTY(QString repeat READ repeat NOTIFY statusChanged FINAL)
+    Q_PROPERTY(int queueLength READ queueLength NOTIFY statusChanged FINAL)
+    Q_PROPERTY(QVariantList queue READ queue NOTIFY queueChanged FINAL)
+    Q_PROPERTY(int currentIndex READ currentIndex NOTIFY queueChanged FINAL)
+    Q_PROPERTY(bool busy READ busy NOTIFY busyChanged FINAL)
+    Q_PROPERTY(bool accountMissing READ accountMissing NOTIFY accountChanged FINAL)
+
+    Q_PROPERTY(QString section READ section NOTIFY browserChanged FINAL)
+    Q_PROPERTY(QString category READ category NOTIFY browserChanged FINAL)
+    Q_PROPERTY(QString query READ query NOTIFY browserChanged FINAL)
+    Q_PROPERTY(QVariantList items READ items NOTIFY browserChanged FINAL)
+    Q_PROPERTY(QVariantMap collection READ collection NOTIFY browserChanged FINAL)
+    Q_PROPERTY(bool collectionPlayable READ collectionPlayable NOTIFY browserChanged FINAL)
+    Q_PROPERTY(bool loading READ loading NOTIFY browserChanged FINAL)
+    Q_PROPERTY(bool hasMore READ hasMore NOTIFY browserChanged FINAL)
+    Q_PROPERTY(QString browserError READ browserError NOTIFY browserChanged FINAL)
+
+public:
+    explicit PlayerController(const QString &socketPath, QObject *parent = nullptr);
+    QQuickImageProvider *createArtworkProvider() const { return m_artwork.createProvider(); }
+
+    bool connected() const { return m_connected; }
+    QString connectionError() const { return m_connectionError; }
+    QString playbackError() const { return m_status.value("last_error").toObject().value("message").toString(); }
+    QVariantMap track() const { return m_track; }
+    QUrl cover() const { return m_artwork.source(); }
+    QUrl backdrop() const { return m_artwork.backdrop(); }
+    QColor accent() const { return m_artwork.accent(); }
+    bool playing() const { return m_status.value("is_playing").toBool(); }
+    double position() const { return m_status.value("position").toDouble(); }
+    double duration() const { return m_status.value("duration").toDouble(); }
+    int volume() const { return m_status.value("volume").toInt(100); }
+    bool shuffle() const { return m_status.value("shuffle").toBool(); }
+    QString repeat() const { return m_status.value("repeat").toString("off"); }
+    int queueLength() const { return m_status.value("queue_length").toInt(); }
+    QVariantList queue() const { return m_queue; }
+    int currentIndex() const { return m_currentIndex; }
+    bool busy() const { return m_busy; }
+    bool accountMissing() const { return m_accountMissing; }
+
+    QString section() const { return m_section; }
+    QString category() const { return m_category; }
+    QString query() const { return m_query; }
+    QVariantList items() const { return m_collection.isEmpty() ? m_items : m_collectionItems; }
+    QVariantMap collection() const { return m_collection; }
+    bool collectionPlayable() const { return !m_collectionTracks.isEmpty(); }
+    bool loading() const { return m_loading; }
+    bool hasMore() const { return m_collection.isEmpty() && m_hasMore; }
+    QString browserError() const { return m_browserError; }
+
+    Q_INVOKABLE void start();
+    Q_INVOKABLE void togglePlayback();
+    Q_INVOKABLE void previous();
+    Q_INVOKABLE void next();
+    Q_INVOKABLE void stop();
+    Q_INVOKABLE void seek(double seconds);
+    Q_INVOKABLE void setVolume(int value);
+    Q_INVOKABLE void toggleShuffle();
+    Q_INVOKABLE void cycleRepeat();
+    Q_INVOKABLE void rate(const QString &rating);
+    Q_INVOKABLE void playTrack(const QString &videoId);
+    Q_INVOKABLE void addTrack(const QString &videoId);
+
+    Q_INVOKABLE void setQueueVisible(bool visible);
+    Q_INVOKABLE void playQueue(qint64 entryId, const QString &instance);
+    Q_INVOKABLE void removeQueue(qint64 entryId, const QString &instance);
+    Q_INVOKABLE void moveQueue(int from, int to, qint64 entryId, const QString &instance);
+    Q_INVOKABLE void clearQueue();
+
+    Q_INVOKABLE void openSection(const QString &section);
+    Q_INVOKABLE void setCategory(const QString &category);
+    Q_INVOKABLE void search(const QString &text);
+    Q_INVOKABLE void loadMore();
+    Q_INVOKABLE void refreshBrowser();
+    Q_INVOKABLE void openCollection(const QString &type, const QString &id);
+    Q_INVOKABLE void closeCollection();
+    Q_INVOKABLE void enqueueCollection(bool play);
+
+signals:
+    void connectionChanged();
+    void statusChanged();
+    void trackChanged();
+    void artworkChanged();
+    void queueChanged();
+    void busyChanged();
+    void accountChanged();
+    void browserChanged();
+    void notice(const QString &message);
+
+private:
+    void poll();
+    void refreshSnapshots(bool queue);
+    void snapshotReady();
+    void reconnect(const QString &error);
+    void applyStatus(const QJsonObject &status);
+    bool applyQueue(const QJsonObject &queue);
+    void readAccount();
+    void submit(const QString &command, const QJsonObject &args = {}, const QString &success = {});
+    void submitBatch(qsizetype index, bool play);
+    void finishMutation(const SocketClient::Reply &reply, const QString &success = {});
+    void setBusy(bool busy);
+    bool allowMutation() const;
+    void fetchBrowser();
+    void clearCollection();
+    void clearQueueSnapshot();
+    bool validQueueEntry(qint64 entryId, const QString &instance) const;
+
+    SocketClient m_client;
+    Artwork m_artwork;
+    QTimer m_retry;
+    QString m_instance;
+    qint64 m_revision = -1;
+    quint64 m_epoch = 0;
+    int m_backoffMs = 400;
+    bool m_started = false;
+    bool m_connected = false;
+    bool m_polling = false;
+    int m_snapshots = 0;
+    bool m_refreshPending = false;
+    bool m_forceQueue = false;
+    bool m_queueVisible = false;
+    bool m_busy = false;
+    bool m_accountMissing = false;
+    QString m_connectionError;
+    QJsonObject m_status;
+    QVariantMap m_track;
+    QJsonObject m_queueSnapshot;
+    QVariantList m_queue;
+    QJsonArray m_entryIds;
+    int m_currentIndex = -1;
+    QList<QJsonArray> m_batches;
+
+    QString m_section = "now";
+    QString m_category;
+    QString m_query;
+    int m_limit = 30;
+    quint64 m_browseRequest = 0;
+    bool m_loading = false;
+    bool m_hasMore = false;
+    QString m_browserError;
+    QVariantList m_items;
+    QVariantMap m_collection;
+    QVariantList m_collectionItems;
+    QJsonArray m_collectionTracks;
+    QString m_collectionType;
+    QString m_collectionId;
+};

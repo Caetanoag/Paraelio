@@ -1,0 +1,654 @@
+#include "PlayerController.h"
+
+#include <QJsonDocument>
+#include <QStringList>
+#include <algorithm>
+#include <cmath>
+
+namespace {
+constexpr int SnapshotTimeout = 5000;
+constexpr int EventTimeout = 32000;
+constexpr int PageSize = 30;
+constexpr qsizetype BatchSize = 60 * 1024;
+
+QString videoId(const QJsonObject &item)
+{
+    return item.value("videoId").toString(item.value("video_id").toString()).trimmed();
+}
+
+QString itemName(const QJsonValue &value)
+{
+    return value.isObject() ? value.toObject().value("name").toString() : value.toString();
+}
+
+QString artists(const QJsonObject &item)
+{
+    QStringList names;
+    for (const auto &entry : item.value("artists").toArray()) {
+        const auto name = itemName(entry);
+        if (!name.isEmpty())
+            names.append(name);
+    }
+    return names.isEmpty() ? itemName(item.value("artist")) : names.join(", ");
+}
+
+QUrl thumbnail(const QJsonObject &item)
+{
+    auto url = Artwork::thumbnailUrl(item.value("thumbnail_url").toString());
+    if (!url.isEmpty())
+        return url;
+    const auto thumbnails = item.value("thumbnails").toArray(item.value("thumbnail").toArray());
+    int bestWidth = -1;
+    for (const auto &entry : thumbnails) {
+        const auto image = entry.toObject();
+        const auto candidate = Artwork::thumbnailUrl(image.value("url").toString());
+        const int width = image.value("width").toInt();
+        if (!candidate.isEmpty() && width >= bestWidth) {
+            bestWidth = width;
+            url = candidate;
+        }
+    }
+    return url;
+}
+
+QString kindForCategory(const QString &category)
+{
+    if (category == "albums")
+        return "album";
+    if (category == "artists")
+        return "artist";
+    if (category == "playlists")
+        return "playlist";
+    return {};
+}
+
+QVariantMap displayItem(const QJsonObject &item, const QString &hint = {})
+{
+    const auto id = videoId(item);
+    QString kind = item.value("resultType").toString(hint);
+    if (!id.isEmpty())
+        kind = "track";
+    else if (item.value("albumId").isString())
+        kind = "album";
+    else if (item.value("playlistId").isString() && kind != "album")
+        kind = "playlist";
+    else if (kind.isEmpty() && item.value("artist").isString() && item.value("browseId").isString())
+        kind = "artist";
+
+    QString browseId;
+    if (kind == "album")
+        browseId = item.value("browseId").toString(item.value("albumId").toString());
+    if (kind == "artist")
+        browseId = item.value("browseId").toString(item.value("channelId").toString());
+    if (kind == "playlist")
+        browseId = item.value("playlistId").toString(item.value("browseId").toString());
+
+    const QString title = item.value("title").toString(item.value("name").toString(
+        kind == "artist" ? item.value("artist").toString() : QString()));
+    QString subtitle = artists(item);
+    if (kind == "artist" && subtitle == title)
+        subtitle.clear();
+    if (subtitle.isEmpty())
+        subtitle = item.value("author").toString(item.value("year").toVariant().toString());
+    const auto time = item.value("duration");
+    const QVariant duration = time.isUndefined()
+        ? item.value("duration_seconds").toVariant() : time.toVariant();
+    return {{"title", title}, {"subtitle", subtitle}, {"videoId", id},
+            {"kind", kind}, {"browseId", browseId}, {"duration", duration},
+            {"thumbnail", thumbnail(item)}, {"rating", item.value("likeStatus").toString()}};
+}
+
+QStringList categories(const QString &section)
+{
+    if (section == "library")
+        return {"songs", "albums", "artists", "playlists"};
+    if (section == "search")
+        return {"", "songs", "videos", "albums", "artists", "playlists"};
+    return {""};
+}
+
+}
+
+PlayerController::PlayerController(const QString &socketPath, QObject *parent)
+    : QObject(parent), m_client(socketPath), m_artwork()
+{
+    m_retry.setSingleShot(true);
+    connect(&m_retry, &QTimer::timeout, this, &PlayerController::poll);
+    connect(&m_artwork, &Artwork::changed, this, &PlayerController::artworkChanged);
+}
+
+void PlayerController::start()
+{
+    if (m_started)
+        return;
+    m_started = true;
+    poll();
+}
+
+void PlayerController::poll()
+{
+    if (m_polling || m_snapshots || m_retry.isActive())
+        return;
+    m_polling = true;
+    const bool initial = m_instance.isEmpty();
+    const QJsonObject args = initial ? QJsonObject{{"timeout", 0}}
+        : QJsonObject{{"instance", m_instance}, {"after", m_revision}, {"timeout", 25}};
+    m_client.request("events", args, [this, epoch = m_epoch](const SocketClient::Reply &reply) {
+        if (epoch != m_epoch)
+            return;
+        m_polling = false;
+        if (!reply) {
+            reconnect(reply.error);
+            return;
+        }
+        const auto event = reply.data.toObject();
+        const auto instance = event.value("instance").toString();
+        const auto revision = event.value("revision").toInteger(-1);
+        if (instance.isEmpty() || revision < 0) {
+            reconnect(tr("O backend enviou uma notificação inválida."));
+            return;
+        }
+
+        const bool newInstance = instance != m_instance;
+        if (newInstance) {
+            if (m_connected) {
+                reconnect(tr("O backend foi reiniciado."));
+                return;
+            }
+            clearQueueSnapshot();
+        }
+        if (newInstance || revision != m_revision) {
+            m_instance = instance;
+            m_revision = revision;
+            refreshSnapshots(newInstance || m_queueVisible);
+        } else {
+            poll();
+        }
+    }, initial ? SnapshotTimeout : EventTimeout);
+}
+
+void PlayerController::refreshSnapshots(bool queue)
+{
+    if (m_instance.isEmpty())
+        return;
+    if (m_snapshots) {
+        m_refreshPending = true;
+        m_forceQueue = m_forceQueue || queue;
+        return;
+    }
+
+    m_snapshots = queue ? 2 : 1;
+    m_client.request("status", {}, [this, epoch = m_epoch](const SocketClient::Reply &reply) {
+        if (epoch != m_epoch)
+            return;
+        if (!reply || !reply.data.isObject()) {
+            reconnect(reply ? tr("Estado de reprodução inválido.") : reply.error);
+            return;
+        }
+        applyStatus(reply.data.toObject());
+        snapshotReady();
+    }, SnapshotTimeout);
+    if (queue && m_snapshots) {
+        m_client.request("queue", {}, [this, epoch = m_epoch](const SocketClient::Reply &reply) {
+            if (epoch != m_epoch)
+                return;
+            if (!reply || !applyQueue(reply.data.toObject())) {
+                reconnect(reply ? tr("O backend retornou uma fila inválida ou desatualizada.") : reply.error);
+                return;
+            }
+            snapshotReady();
+        }, SnapshotTimeout);
+    }
+}
+
+void PlayerController::snapshotReady()
+{
+    if (--m_snapshots)
+        return;
+    if (!m_connected) {
+        m_connected = true;
+        m_connectionError.clear();
+        m_backoffMs = 400;
+        emit connectionChanged();
+        readAccount();
+        if (m_section != "now")
+            refreshBrowser();
+    }
+    if (m_refreshPending) {
+        const bool queue = m_forceQueue;
+        m_refreshPending = m_forceQueue = false;
+        refreshSnapshots(queue);
+    } else {
+        poll();
+    }
+}
+
+void PlayerController::reconnect(const QString &error)
+{
+    ++m_epoch;
+    m_polling = m_connected = false;
+    m_instance.clear();
+    m_revision = -1;
+    m_snapshots = 0;
+    m_refreshPending = m_forceQueue = false;
+    m_connectionError = error;
+    if (m_busy)
+        emit notice(tr("Conexão perdida. Confira o estado da fila antes de repetir a ação."));
+    setBusy(false);
+    m_batches.clear();
+    clearQueueSnapshot();
+    applyStatus({});
+    if (m_loading) {
+        m_loading = false;
+        m_browserError.clear();
+        emit browserChanged();
+    }
+    if (m_accountMissing) {
+        m_accountMissing = false;
+        emit accountChanged();
+    }
+    emit connectionChanged();
+    m_retry.start(m_backoffMs);
+    m_backoffMs = std::min(m_backoffMs * 2, 5000);
+}
+
+void PlayerController::applyStatus(const QJsonObject &status)
+{
+    if (m_status == status)
+        return;
+    const auto oldTrack = m_status.value("track");
+    const auto newTrack = status.value("track");
+    m_status = status;
+    if (newTrack != oldTrack) {
+        m_track = newTrack.isObject() ? displayItem(newTrack.toObject()) : QVariantMap();
+        m_artwork.load(m_track.value("thumbnail").toUrl());
+        emit trackChanged();
+    }
+    emit statusChanged();
+}
+
+void PlayerController::clearQueueSnapshot()
+{
+    if (m_queueSnapshot.isEmpty())
+        return;
+    m_queueSnapshot = {};
+    m_entryIds = {};
+    m_queue.clear();
+    m_currentIndex = -1;
+    emit queueChanged();
+}
+
+bool PlayerController::applyQueue(const QJsonObject &queue)
+{
+    const auto tracks = queue.value("tracks");
+    const auto ids = queue.value("entry_ids");
+    const auto instance = queue.value("instance").toString();
+    if (instance != m_instance || !tracks.isArray() || !ids.isArray()
+        || tracks.toArray().size() != ids.toArray().size()) {
+        return false;
+    }
+    if (queue == m_queueSnapshot)
+        return true;
+
+    if (tracks != m_queueSnapshot.value("tracks") || ids != m_queueSnapshot.value("entry_ids")) {
+        m_queue.clear();
+        m_entryIds = ids.toArray();
+        const auto entries = tracks.toArray();
+        for (qsizetype index = 0; index < entries.size(); ++index) {
+            auto row = displayItem(entries.at(index).toObject());
+            row.insert("entryId", m_entryIds.at(index).toInteger(-1));
+            row.insert("instance", instance);
+            m_queue.append(row);
+        }
+    }
+    m_currentIndex = queue.value("current_index").toInt(-1);
+    m_queueSnapshot = queue;
+    emit queueChanged();
+    return true;
+}
+
+void PlayerController::readAccount()
+{
+    m_client.request("auth_status", {}, [this, epoch = m_epoch](const SocketClient::Reply &reply) {
+        if (epoch != m_epoch || !reply || !reply.data.toObject().value("configured").isBool())
+            return;
+        const bool missing = !reply.data.toObject().value("configured").toBool();
+        if (m_accountMissing != missing) {
+            m_accountMissing = missing;
+            emit accountChanged();
+        }
+    }, SnapshotTimeout);
+}
+
+void PlayerController::setBusy(bool busy)
+{
+    if (m_busy != busy) {
+        m_busy = busy;
+        emit busyChanged();
+    }
+}
+
+bool PlayerController::allowMutation() const
+{
+    return m_connected && !m_busy;
+}
+
+void PlayerController::submit(const QString &command, const QJsonObject &args, const QString &success)
+{
+    if (!allowMutation())
+        return;
+    setBusy(true);
+    m_client.request(command, args, [this, epoch = m_epoch, success](const SocketClient::Reply &reply) {
+        if (epoch == m_epoch)
+            finishMutation(reply, success);
+    });
+}
+
+void PlayerController::finishMutation(const SocketClient::Reply &reply, const QString &success)
+{
+    setBusy(false);
+    if (!reply) {
+        emit notice(reply.error);
+        emit statusChanged();
+    } else if (!success.isEmpty()) {
+        emit notice(success);
+    }
+    refreshSnapshots(m_queueVisible);
+}
+
+void PlayerController::togglePlayback() { submit(playing() ? "pause" : "play"); }
+void PlayerController::previous() { submit("prev"); }
+void PlayerController::next() { submit("next"); }
+void PlayerController::stop() { submit("stop"); }
+
+void PlayerController::seek(double seconds)
+{
+    if (std::isfinite(seconds) && duration() > 0)
+        submit("seek", {{"offset", QString::number(qRound64(std::clamp(seconds, 0.0, duration())))}});
+}
+
+void PlayerController::setVolume(int value) { submit("volume", {{"volume", std::clamp(value, 0, 100)}}); }
+void PlayerController::toggleShuffle() { submit("shuffle", {{"enabled", !shuffle()}}); }
+
+void PlayerController::cycleRepeat()
+{
+    const auto mode = repeat();
+    submit("repeat", {{"mode", mode == "off" ? "all" : mode == "all" ? "one" : "off"}});
+}
+
+void PlayerController::rate(const QString &rating)
+{
+    if (rating == "like" || rating == "dislike" || rating == "unlike") {
+        submit(rating, {}, rating == "like" ? tr("Faixa marcada com gostei.")
+              : rating == "dislike" ? tr("Faixa marcada com não gostei.") : tr("Avaliação removida."));
+    }
+}
+
+void PlayerController::playTrack(const QString &id)
+{
+    if (!id.trimmed().isEmpty())
+        submit("play", {{"video_id", id}});
+}
+
+void PlayerController::addTrack(const QString &id)
+{
+    if (!id.trimmed().isEmpty())
+        submit("queue_add", {{"video_id", id}}, tr("Faixa adicionada à fila."));
+}
+
+void PlayerController::setQueueVisible(bool visible)
+{
+    m_queueVisible = visible;
+    if (visible)
+        refreshSnapshots(true);
+}
+
+bool PlayerController::validQueueEntry(qint64 entryId, const QString &instance) const
+{
+    return !instance.isEmpty() && instance == m_instance && m_entryIds.contains(QJsonValue(entryId));
+}
+
+void PlayerController::playQueue(qint64 entryId, const QString &instance)
+{
+    if (validQueueEntry(entryId, instance))
+        submit("play_index", {{"entry_id", entryId}, {"instance", instance}});
+}
+
+void PlayerController::removeQueue(qint64 entryId, const QString &instance)
+{
+    if (validQueueEntry(entryId, instance))
+        submit("queue_remove", {{"entry_id", entryId}, {"instance", instance}});
+}
+
+void PlayerController::moveQueue(int from, int to, qint64 entryId, const QString &instance)
+{
+    if (instance == m_instance && !instance.isEmpty() && from >= 0 && to >= 0
+        && from < m_entryIds.size() && to < m_entryIds.size()
+        && m_entryIds.at(from).toInteger(-1) == entryId) {
+        submit("queue_move", {{"from_index", from}, {"to_index", to}, {"from_entry_id", entryId},
+                              {"to_entry_id", m_entryIds.at(to)}, {"instance", instance}});
+    }
+}
+
+void PlayerController::clearQueue() { submit("queue_clear"); }
+
+void PlayerController::openSection(const QString &section)
+{
+    if (section == m_section || (section != "now" && section != "search"
+        && section != "library" && section != "history")) {
+        return;
+    }
+    m_section = section;
+    m_category = section == "library" ? "songs" : "";
+    m_limit = PageSize;
+    m_items.clear();
+    clearCollection();
+    fetchBrowser();
+    if (section == "library" && m_connected)
+        readAccount();
+}
+
+void PlayerController::setCategory(const QString &category)
+{
+    if (category == m_category || !categories(m_section).contains(category))
+        return;
+    m_category = category;
+    m_limit = PageSize;
+    m_items.clear();
+    clearCollection();
+    fetchBrowser();
+}
+
+void PlayerController::search(const QString &text)
+{
+    if (m_section != "search")
+        return;
+    m_query = text.trimmed();
+    m_limit = PageSize;
+    m_items.clear();
+    clearCollection();
+    fetchBrowser();
+}
+
+void PlayerController::loadMore()
+{
+    if (hasMore() && m_connected && !m_loading) {
+        m_limit += PageSize;
+        fetchBrowser();
+    }
+}
+
+void PlayerController::refreshBrowser()
+{
+    if (!m_collectionId.isEmpty())
+        openCollection(m_collectionType, m_collectionId);
+    else
+        fetchBrowser();
+    if (m_connected)
+        readAccount();
+}
+
+void PlayerController::fetchBrowser()
+{
+    const auto request = ++m_browseRequest;
+    m_browserError.clear();
+    m_hasMore = false;
+    QString command;
+    QJsonObject args{{"limit", m_limit}};
+    if (m_section == "search" && !m_query.isEmpty()) {
+        command = "search";
+        args.insert("query", m_query);
+        if (!m_category.isEmpty())
+            args.insert("filter", m_category);
+    } else if (m_section == "library") {
+        command = "library_" + m_category;
+    } else if (m_section == "history") {
+        command = "history";
+    }
+    m_loading = m_connected && !command.isEmpty();
+    emit browserChanged();
+    if (!m_loading)
+        return;
+
+    m_client.request(command, args, [this, request, epoch = m_epoch](const SocketClient::Reply &reply) {
+        if (request != m_browseRequest || epoch != m_epoch)
+            return;
+        m_loading = false;
+        if (!reply || !reply.data.isArray()) {
+            m_browserError = reply ? tr("O backend retornou uma lista inválida.") : reply.error;
+        } else {
+            const auto results = reply.data.toArray();
+            const auto hint = kindForCategory(m_category);
+            m_items.clear();
+            for (const auto &entry : results) {
+                if (entry.isObject())
+                    m_items.append(displayItem(entry.toObject(), hint));
+            }
+            m_hasMore = results.size() >= m_limit;
+        }
+        emit browserChanged();
+    });
+}
+
+void PlayerController::openCollection(const QString &type, const QString &id)
+{
+    if (!m_connected || id.trimmed().isEmpty() || (type != "album" && type != "artist" && type != "playlist"))
+        return;
+
+    const auto request = ++m_browseRequest;
+    m_browserError.clear();
+    m_loading = true;
+    emit browserChanged();
+
+    QJsonObject args{{"id", id}};
+    if (type == "playlist")
+        args.insert("limit", QJsonValue::Null);
+
+    m_client.request(type, args, [this, type, id, request, epoch = m_epoch](const SocketClient::Reply &reply) {
+        if (request != m_browseRequest || epoch != m_epoch)
+            return;
+        m_loading = false;
+        if (!reply || !reply.data.isObject()) {
+            m_browserError = reply ? tr("O backend retornou detalhes inválidos.") : reply.error;
+            emit browserChanged();
+            return;
+        }
+
+        m_collectionType = type;
+        m_collectionId = id;
+        const auto result = reply.data.toObject();
+        m_collection = displayItem(result, type);
+        m_collectionItems.clear();
+        m_collectionTracks = {};
+        const auto tracks = type == "artist" ? result.value("songs").toObject().value("results").toArray()
+                                               : result.value("tracks").toArray();
+        for (const auto &entry : tracks) {
+            const auto track = entry.toObject();
+            if (track.isEmpty())
+                continue;
+            m_collectionItems.append(displayItem(track));
+            if (!videoId(track).isEmpty())
+                m_collectionTracks.append(track);
+        }
+        if (type == "artist") {
+            // Album and single links can open their own collection.
+            for (const auto &key : {"albums", "singles"}) {
+                for (const auto &entry : result.value(key).toObject().value("results").toArray())
+                    m_collectionItems.append(displayItem(entry.toObject(), "album"));
+            }
+        }
+        emit browserChanged();
+    });
+}
+
+void PlayerController::clearCollection()
+{
+    m_collection.clear();
+    m_collectionItems.clear();
+    m_collectionTracks = {};
+    m_collectionType.clear();
+    m_collectionId.clear();
+}
+
+void PlayerController::closeCollection()
+{
+    if (m_collection.isEmpty())
+        return;
+    ++m_browseRequest;
+    clearCollection();
+    m_loading = false;
+    m_browserError.clear();
+    emit browserChanged();
+}
+
+void PlayerController::enqueueCollection(bool play)
+{
+    if (!allowMutation() || m_collectionTracks.isEmpty())
+        return;
+
+    m_batches.clear();
+    QJsonArray batch;
+    qsizetype bytes = 0;
+    for (const auto &track : m_collectionTracks) {
+        const auto size = QJsonDocument(track.toObject()).toJson(QJsonDocument::Compact).size() + 1;
+        if (size > BatchSize) {
+            m_batches.clear();
+            emit notice(tr("Uma faixa contém metadados grandes demais para a fila."));
+            return;
+        }
+        if (bytes + size > BatchSize) {
+            m_batches.append(batch);
+            batch = {};
+            bytes = 0;
+        }
+        batch.append(track);
+        bytes += size;
+    }
+    m_batches.append(batch);
+    setBusy(true);
+    submitBatch(0, play);
+}
+
+void PlayerController::submitBatch(qsizetype index, bool play)
+{
+    const bool complete = index == m_batches.size();
+    if (complete && !play) {
+        m_batches.clear();
+        finishMutation({}, tr("Faixas adicionadas à fila."));
+        return;
+    }
+    const QString command = complete ? "play" : play && index == 0 ? "queue_set" : "queue_extend";
+    const QJsonObject args = complete ? QJsonObject() : QJsonObject{{"tracks", m_batches.at(index)}};
+    m_client.request(command, args, [this, epoch = m_epoch, index, play, complete](SocketClient::Reply reply) {
+        if (epoch != m_epoch)
+            return;
+        if (!reply || complete) {
+            if (!reply && index > 0)
+                reply.error = tr("A fila já foi alterada. %1").arg(reply.error);
+            m_batches.clear();
+            finishMutation(reply);
+        } else {
+            submitBatch(index + 1, play);
+        }
+    });
+}
