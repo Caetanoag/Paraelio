@@ -35,6 +35,9 @@ public:
                 readResponse();
                 if (m_callback)
                     finish({Reply::Transport, {}, tr("A conexão foi encerrada antes da resposta completa.")});
+            } else if (error == QLocalSocket::ServerNotFoundError
+                       || error == QLocalSocket::ConnectionRefusedError) {
+                finish({Reply::Unavailable, {}, tr("O socket do backend está indisponível.")});
             } else {
                 finish({Reply::Transport, {}, m_socket.errorString()});
             }

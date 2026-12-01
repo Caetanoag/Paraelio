@@ -8,7 +8,7 @@ class SocketClient final : public QObject
 {
 public:
     struct Reply {
-        enum Failure { None, Backend, Transport, Protocol };
+        enum Failure { None, Backend, Transport, Unavailable, Protocol };
         Failure failure = None;
         QJsonValue data;
         QString error;
