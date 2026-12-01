@@ -5,6 +5,7 @@
 
 #include <QJsonArray>
 #include <QList>
+#include <QProcess>
 #include <QTimer>
 #include <QVariant>
 #include <QtQmlIntegration/qqmlintegration.h>
@@ -45,11 +46,12 @@ class PlayerController final : public QObject
     Q_PROPERTY(QString browserError READ browserError NOTIFY browserChanged FINAL)
 
 public:
-    explicit PlayerController(const QString &socketPath, QObject *parent = nullptr);
+    explicit PlayerController(const QString &socketPath, const QString &backendPath, QObject *parent = nullptr);
     QQuickImageProvider *createArtworkProvider() const { return m_artwork.createProvider(); }
+    void shutdown();
 
     bool connected() const { return m_connected; }
-    QString connectionError() const { return m_connectionError; }
+    QString connectionError() const { return m_backendError.isEmpty() ? m_connectionError : m_backendError; }
     QString playbackError() const { return m_status.value("last_error").toObject().value("message").toString(); }
     QVariantMap track() const { return m_track; }
     QUrl cover() const { return m_artwork.source(); }
@@ -106,6 +108,7 @@ public:
     Q_INVOKABLE void enqueueCollection(bool play);
 
 signals:
+    void shutdownFinished();
     void connectionChanged();
     void statusChanged();
     void trackChanged();
@@ -117,6 +120,7 @@ signals:
     void notice(const QString &message);
 
 private:
+    void setBackendError(const QString &error);
     void poll();
     void refreshSnapshots(bool queue);
     void snapshotReady();
@@ -136,12 +140,16 @@ private:
 
     SocketClient m_client;
     Artwork m_artwork;
+    QProcess m_backend;
+    QString m_backendPath;
+    QString m_backendError;
     QTimer m_retry;
     QString m_instance;
     qint64 m_revision = -1;
     quint64 m_epoch = 0;
     int m_backoffMs = 400;
     bool m_started = false;
+    bool m_shuttingDown = false;
     bool m_connected = false;
     bool m_polling = false;
     int m_snapshots = 0;

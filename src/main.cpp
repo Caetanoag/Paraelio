@@ -1,6 +1,7 @@
 #include "PlayerController.h"
 
 #include <QCommandLineParser>
+#include <QDir>
 #include <QFontDatabase>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
@@ -27,7 +28,16 @@ int main(int argc, char *argv[])
     if (QFontDatabase::hasFamily("Noto Sans"))
         QGuiApplication::setFont(QFont("Noto Sans"));
     QQuickStyle::setStyle("Basic");
-    PlayerController controller(parser.value(socketOption));
+    QString backendPath;
+#ifdef QUICKMUSE_BACKEND_PATH
+    if (!parser.isSet(socketOption))
+        backendPath = QDir(app.applicationDirPath()).filePath(QStringLiteral(QUICKMUSE_BACKEND_PATH));
+#endif
+    PlayerController controller(parser.value(socketOption), backendPath);
+    app.setQuitOnLastWindowClosed(false);
+    QObject::connect(&app, &QGuiApplication::lastWindowClosed, &controller, &PlayerController::shutdown);
+    QObject::connect(&controller, &PlayerController::shutdownFinished, &app, &QCoreApplication::quit,
+                     Qt::QueuedConnection);
     QQmlEngine::setObjectOwnership(&controller, QQmlEngine::CppOwnership);
     QQmlApplicationEngine engine;
     engine.addImageProvider("artwork", controller.createArtworkProvider());

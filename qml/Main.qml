@@ -353,7 +353,7 @@ ApplicationWindow {
                 anchors.left: parent.left
                 anchors.leftMargin: window.width < 700 ? 17 : 28
                 width: parent.width - anchors.leftMargin * 2
-                text: !window.player.connected ? qsTr("Desconectado · inicie com muse-backend serve")
+                text: !window.player.connected ? (window.player.connectionError || qsTr("Conectando ao backend…"))
                     : window.player.playbackError ? window.player.playbackError
                     : window.player.accountMissing ? qsTr("Conta indisponível · execute muse-backend setup")
                     : ""
@@ -361,8 +361,8 @@ ApplicationWindow {
                 font.pixelSize: 13
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
-                ToolTip.visible: connectionHover.hovered && window.player.connectionError.length > 0
-                ToolTip.text: window.player.connectionError
+                ToolTip.visible: connectionHover.hovered && truncated && !window.player.connected
+                ToolTip.text: text
                 ToolTip.delay: 500
 
                 HoverHandler { id: connectionHover }

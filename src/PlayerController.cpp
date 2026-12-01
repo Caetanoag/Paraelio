@@ -4,6 +4,8 @@
 #include <QStringList>
 #include <algorithm>
 #include <cmath>
+#include <signal.h>
+#include <utility>
 
 namespace {
 constexpr int SnapshotTimeout = 5000;
@@ -109,12 +111,37 @@ QStringList categories(const QString &section)
 
 }
 
-PlayerController::PlayerController(const QString &socketPath, QObject *parent)
-    : QObject(parent), m_client(socketPath), m_artwork()
+PlayerController::PlayerController(const QString &socketPath, const QString &backendPath, QObject *parent)
+    : QObject(parent), m_client(socketPath), m_artwork(), m_backendPath(backendPath)
 {
     m_retry.setSingleShot(true);
     connect(&m_retry, &QTimer::timeout, this, &PlayerController::poll);
     connect(&m_artwork, &Artwork::changed, this, &PlayerController::artworkChanged);
+
+    // The one-file backend runs under a bootloader. Isolate both processes for forced shutdown.
+    m_backend.setUnixProcessParameters(QProcess::UnixProcessFlag::CreateNewSession);
+    m_backend.setStandardOutputFile(QProcess::nullDevice());
+    m_backend.setStandardErrorFile(QProcess::nullDevice());
+    connect(&m_backend, &QProcess::started, this, [this] {
+        if (m_shuttingDown)
+            m_backend.terminate();
+    });
+    connect(&m_backend, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
+        if (error != QProcess::FailedToStart)
+            return;
+        if (m_shuttingDown)
+            emit shutdownFinished();
+        else
+            setBackendError(tr("Falha ao iniciar o muse-backend incluído (%1).").arg(m_backend.errorString()));
+    });
+    connect(&m_backend, &QProcess::finished, this, [this](int exitCode, QProcess::ExitStatus status) {
+        if (m_shuttingDown)
+            emit shutdownFinished();
+        else if (status == QProcess::CrashExit)
+            setBackendError(tr("O muse-backend incluído foi encerrado inesperadamente."));
+        else
+            setBackendError(tr("O muse-backend incluído foi encerrado com o código %1.").arg(exitCode));
+    });
 }
 
 void PlayerController::start()
@@ -125,20 +152,51 @@ void PlayerController::start()
     poll();
 }
 
+void PlayerController::shutdown()
+{
+    if (m_shuttingDown)
+        return;
+    m_shuttingDown = true;
+    ++m_epoch;
+    m_retry.stop();
+    if (m_backend.state() == QProcess::NotRunning) {
+        emit shutdownFinished();
+        return;
+    }
+
+    if (m_backend.state() == QProcess::Running)
+        m_backend.terminate();
+    QTimer::singleShot(10000, Qt::PreciseTimer, this, [this] {
+        const auto pid = static_cast<pid_t>(m_backend.processId());
+        if (pid <= 0 || ::kill(-pid, SIGKILL) != 0)
+            m_backend.kill();
+    });
+}
+
+void PlayerController::setBackendError(const QString &error)
+{
+    m_backendError = error;
+    emit connectionChanged();
+}
+
 void PlayerController::poll()
 {
-    if (m_polling || m_snapshots || m_retry.isActive())
+    if (m_shuttingDown || m_polling || m_snapshots || m_retry.isActive())
         return;
     m_polling = true;
     const bool initial = m_instance.isEmpty();
     const QJsonObject args = initial ? QJsonObject{{"timeout", 0}}
         : QJsonObject{{"instance", m_instance}, {"after", m_revision}, {"timeout", 25}};
-    m_client.request("events", args, [this, epoch = m_epoch](const SocketClient::Reply &reply) {
+    // Only the first connection attempt can start the bundled backend.
+    const auto backendPath = std::exchange(m_backendPath, {});
+    m_client.request("events", args, [this, epoch = m_epoch, backendPath](const SocketClient::Reply &reply) {
         if (epoch != m_epoch)
             return;
         m_polling = false;
         if (!reply) {
             reconnect(reply.error);
+            if (reply.failure == SocketClient::Reply::Unavailable && !backendPath.isEmpty())
+                m_backend.start(backendPath, {"serve"});
             return;
         }
         const auto event = reply.data.toObject();
@@ -208,6 +266,7 @@ void PlayerController::snapshotReady()
     if (!m_connected) {
         m_connected = true;
         m_connectionError.clear();
+        m_backendError.clear();
         m_backoffMs = 400;
         emit connectionChanged();
         readAccount();
