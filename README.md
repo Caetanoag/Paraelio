@@ -28,8 +28,8 @@ To build from source, see [Build](#build). To bundle the backend in a local
 build, see [Package for Linux](#package-for-linux).
 
 Open **QuickMusic** from the application menu. The installer registers the
-launcher and its icon and copies QuickMusic, the bundled backend, and its
-license into `quickmusic-installation/` under your XDG data directory. It
+launcher and its icon and copies QuickMusic, the bundled backend, and both
+licenses into `quickmusic-installation/` under your XDG data directory. It
 uses the `XDG_DATA_HOME` of your desktop session, or `~/.local/share` by
 default. The extracted archive can be removed after installation.
 
@@ -106,7 +106,8 @@ tar -czf build/quickmusic-linux.tar.gz -C build quickmusic-linux
 
 The archive contains a relocatable directory. Keep `quickmusic-runtime/` beside
 `quickmusic` after extracting or moving it. That runtime directory contains the
-backend executable and its license.
+backend executable and its license. The QuickMusic license is at
+`share/licenses/quickmusic/LICENSE` inside the archive.
 
 The target system needs the Qt runtime modules listed under [Build](#build)
 and the system `libmpv` shared library. Build both executables for the target
@@ -307,3 +308,15 @@ or `~/.cache/wal/colors.json` when the XDG cache directory is unset.
 The palette supplies the background, text, and accent colors. A missing or
 invalid palette leaves QuickMusic using its default appearance and
 artwork-derived accents. Clear the option and reopen the app to switch back.
+
+## License
+
+QuickMusic's source code is licensed under the GNU General Public License,
+version 3 only (`GPL-3.0-only`). [License text](LICENSE)
+
+For the matching source of a release package, use the source archive for the
+same release tag. The QuickMusic commit is also recorded in the package's
+`build-info.json`. [GitHub Releases](https://github.com/Caetanoag/quickmusic/releases)
+
+The bundled Muse Backend is distributed under its own MIT license. Its
+license text is included at `bin/quickmusic-runtime/LICENSE` in the package.
