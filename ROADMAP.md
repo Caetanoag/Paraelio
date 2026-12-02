@@ -178,6 +178,24 @@ without running backend commands or editing configuration files.
 - [ ] Start radio from a track, with visible loading, empty, and error states.
   Preserve the current queue when the radio query fails.
 
+### 12 — Optional pywal Theme
+
+| Field | Value |
+| --- | --- |
+| Owner | QuickMusic |
+| Branch | `feature-pywal-theme` |
+| Dependencies | 08 |
+| Implementation | Planned |
+| Merge | Pending |
+
+- [ ] Add an optional appearance preference that applies colors from the
+  pywal-generated `colors.json` palette across the interface.
+- [ ] Keep the current appearance when the option is disabled or the generated
+  palette is missing or invalid, without requiring pywal to be installed or
+  running.
+- [ ] Document the palette lookup and verify enabled, disabled, missing, and
+  invalid palette behavior.
+
 ## Completion Criteria
 
 Record implementation, executed checks, and confirmed merge separately. Use
@@ -211,8 +229,9 @@ and publication results.
 ## Deferred Scope
 
 Synchronized lyrics, equalizer, audio visualizer, Discord Rich Presence,
-Last.fm, custom themes, offline playback, built-in updates, additional
-distribution formats, and other operating systems are outside v1.0.0.
+Last.fm, user-defined themes beyond the pywal integration, offline playback,
+built-in updates, additional distribution formats, and other operating
+systems are outside v1.0.0.
 Additional rating controls, playlist privacy editing, a dedicated mix
 generator, playlist radio, and charts are deferred. The home page can show
 mixes supplied as supported collections.
