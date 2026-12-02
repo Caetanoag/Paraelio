@@ -15,8 +15,11 @@ ItemDelegate {
     property string detail: entry.subtitle || ""
     property string actionLabel
     property bool showActions: false
+    property bool showPlaylistActions: false
+    property bool playlistActionsEnabled: false
     signal secondaryAction()
     signal radioRequested()
+    signal playlistActionsRequested()
 
     implicitHeight: 62
     leftPadding: 10
@@ -132,6 +135,15 @@ ItemDelegate {
             symbol: row.showActions ? "more" : "add"
             diameter: 32
             onClicked: row.secondaryAction()
+        }
+
+        ActionButton {
+            visible: row.showPlaylistActions
+            enabled: row.playlistActionsEnabled
+            text: qsTr("Opções de playlist")
+            symbol: "more"
+            diameter: 32
+            onClicked: row.playlistActionsRequested()
         }
     }
 }
