@@ -72,8 +72,8 @@ cmake --build build
 Use this build with a separately running `muse-backend` service.
 
 Build with Qt Test to check account handling, playlists, discovery, playback
-preferences, and recovery against simulated backend replies. Discovery and
-recovery tests require a local Unix socket.
+preferences, appearance, and recovery. Discovery and recovery tests require
+a local Unix socket.
 
 ```sh
 cmake -S . -B build/tests -DBUILD_TESTING=ON
@@ -291,3 +291,19 @@ The cache usage shown is the disk space occupied by cached audio. Choose
 **Limpar cache** and then **Confirmar limpeza**. Cancelling keeps the files.
 After an attempt, QuickMusic refreshes usage. Sign-in, the playback session,
 and saved preferences are preserved.
+
+## Use a pywal theme
+
+In **Preferências**, select **Usar tema do pywal** and reopen QuickMusic.
+The option is off by default and is available when the backend is offline.
+QuickMusic reads the generated palette at startup. Generate it separately
+and reopen QuickMusic after replacing it.
+
+QuickMusic reads `$PYWAL_CACHE_DIR/colors.json` when `PYWAL_CACHE_DIR` is set
+to a non-empty path. Otherwise it reads `$XDG_CACHE_HOME/wal/colors.json`
+or `~/.cache/wal/colors.json` when the XDG cache directory is unset.
+[pywal cache settings](https://github.com/dylanaraps/pywal/blob/master/pywal/settings.py)
+
+The palette supplies the background, text, and accent colors. A missing or
+invalid palette leaves QuickMusic using its default appearance and
+artwork-derived accents. Clear the option and reopen the app to switch back.
