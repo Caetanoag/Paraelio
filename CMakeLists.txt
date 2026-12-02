@@ -97,4 +97,13 @@ if(BUILD_TESTING)
     target_link_libraries(runtime_recovery_test PRIVATE Qt6::Quick Qt6::Network Qt6::Test)
     add_test(NAME runtime_recovery COMMAND runtime_recovery_test)
     set_tests_properties(runtime_recovery PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    qt_add_executable(account_test
+        tests/AccountTest.cpp
+        src/AccountController.cpp
+    )
+    target_compile_features(account_test PRIVATE cxx_std_17)
+    target_include_directories(account_test PRIVATE src)
+    target_link_libraries(account_test PRIVATE Qt6::Qml Qt6::Test)
+    add_test(NAME account COMMAND account_test)
 endif()
