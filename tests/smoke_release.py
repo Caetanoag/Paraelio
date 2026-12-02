@@ -12,12 +12,14 @@ import time
 from pathlib import Path
 
 
-def wait_for(check, failure):
+def wait_for(check, failure, process=None):
     deadline = time.monotonic() + 20
     while time.monotonic() < deadline:
         result = check()
         if result:
             return result
+        if process is not None and process.poll() is not None:
+            raise RuntimeError(f"QuickMusic exited with status {process.returncode}. {failure}")
         time.sleep(0.1)
     raise RuntimeError(failure)
 
@@ -69,7 +71,11 @@ def smoke(app_path):
                 "The X11 window manager did not start.",
             )
             app = subprocess.Popen([app_path], env=env)
-            reply = wait_for(lambda: status(socket_path), "The bundled backend did not answer IPC.")
+            reply = wait_for(
+                lambda: status(socket_path),
+                "The bundled backend did not answer IPC.",
+                process=app,
+            )
             if reply.get("ok") is not True or "is_playing" not in reply.get("data", {}):
                 raise RuntimeError("The bundled backend returned an invalid playback status.")
             backend_pid = int(pid_file.read_text())
