@@ -255,6 +255,118 @@ private slots:
         QVERIFY(QMetaObject::invokeMethod(restart, "clicked"));
         QCOMPARE(backend.restarts, 1);
     }
+
+    void cacheClearRequiresConfirmationAndRefreshesUsage_data()
+    {
+        QTest::addColumn<int>("failure");
+        QTest::addColumn<int>("remainingFiles");
+        QTest::addColumn<int>("remainingBytes");
+        QTest::newRow("success") << int(SocketClient::Reply::None) << 0 << 0;
+        QTest::newRow("rejected") << int(SocketClient::Reply::Backend) << 2 << 3072;
+        QTest::newRow("lost-reply") << int(SocketClient::Reply::Transport) << 1 << 1024;
+    }
+
+    void cacheClearRequiresConfirmationAndRefreshesUsage()
+    {
+        QFETCH(int, failure);
+        QFETCH(int, remainingFiles);
+        QFETCH(int, remainingBytes);
+        Backend backend;
+        auto &prefs = backend.preferences;
+        prefs.setConnection(true, false, "external");
+        QQmlEngine::setObjectOwnership(&prefs, QQmlEngine::CppOwnership);
+        QQmlApplicationEngine engine;
+        engine.setInitialProperties({{"preferences", QVariant::fromValue(&prefs)}});
+        engine.loadFromModule("PreferencesTestUi", "PreferencesDialogWindow");
+        QCOMPARE(engine.rootObjects().size(), 1);
+        auto *dialog = engine.rootObjects().first()->findChild<QObject *>("preferencesDialog");
+        QVERIFY(dialog);
+        QTRY_VERIFY(dialog->property("opened").toBool());
+        backend.returnSettings(true, false, true, false, 2, 3072);
+
+        auto *cache = findControl(dialog, QStringLiteral("Usar cache de áudio"));
+        auto *clear = findControl(dialog, QStringLiteral("Limpar cache"));
+        auto *confirm = findControl(dialog, QStringLiteral("Confirmar limpeza"));
+        auto *cancel = findControl(dialog, QStringLiteral("Cancelar"));
+        QVERIFY(cache && clear && confirm && cancel);
+        QVERIFY(!cache->property("checked").toBool());
+        QVERIFY(clear->isEnabled());
+        QVERIFY(!confirm->isVisible());
+        QCOMPARE(prefs.cacheUsage(), QLocale().formattedDataSize(3072));
+        QVERIFY(cache->setProperty("checked", true));
+
+        const int beforeClear = backend.requests;
+        QVERIFY(QMetaObject::invokeMethod(clear, "clicked"));
+        QVERIFY(confirm->isVisible() && confirm->isEnabled());
+        QVERIFY(cancel->isVisible() && cancel->isEnabled());
+        QCOMPARE(backend.requests, beforeClear);
+        QVERIFY(QMetaObject::invokeMethod(cancel, "clicked"));
+        QVERIFY(!confirm->isVisible());
+        QCOMPARE(backend.requests, beforeClear);
+        QCOMPARE(prefs.cacheUsage(), QLocale().formattedDataSize(3072));
+
+        QVERIFY(QMetaObject::invokeMethod(clear, "clicked"));
+        QVERIFY(QMetaObject::invokeMethod(confirm, "clicked"));
+        QCOMPARE(backend.command, QString("cache_clear"));
+        const QJsonObject confirmation{{"confirm", true}};
+        QCOMPARE(backend.args, confirmation);
+        QVERIFY(!clear->isEnabled());
+        if (failure == SocketClient::Reply::None)
+            backend.respond({SocketClient::Reply::None, QJsonObject{{"removed_files", 2}}, {}});
+        else
+            backend.respond({static_cast<SocketClient::Reply::Failure>(failure), {}, "backend detail"});
+        QCOMPARE(backend.requests, beforeClear + 2);
+        QVERIFY(!clear->isEnabled());
+        backend.returnCacheUsage(remainingFiles, remainingBytes);
+
+        QCOMPARE(prefs.cacheUsage(), QLocale().formattedDataSize(remainingBytes));
+        QCOMPARE(clear->isEnabled(), remainingFiles > 0);
+        QCOMPARE(prefs.cacheMessage(), failure == SocketClient::Reply::None ? QString("Limpeza concluída.")
+            : QString("O backend não confirmou a limpeza do cache."));
+        QVERIFY(!prefs.cacheEnabled());
+        QVERIFY(cache->property("checked").toBool());
+    }
+
+    void refreshesAfterReconnectAndIgnoresThePreviousClearReply()
+    {
+        Backend backend;
+        auto &prefs = backend.preferences;
+        prefs.setConnection(true, false, "first");
+        prefs.load();
+        backend.returnSettings(true, true, true, true, 1, 1024);
+        prefs.clearCache();
+        auto stale = std::exchange(backend.callback, {});
+        QVERIFY(stale);
+
+        prefs.setConnection(false);
+        QVERIFY(!prefs.canClearCache());
+        QVERIFY(prefs.cacheUsage().isEmpty());
+        prefs.setConnection(true, false, "second");
+        backend.returnSettings(true, true, true, true, 2, 4096);
+        const int requests = backend.requests;
+        stale({SocketClient::Reply::None, QJsonObject{{"removed_files", 1}}, {}});
+        QCOMPARE(backend.requests, requests);
+        QCOMPARE(prefs.cacheUsage(), QLocale().formattedDataSize(4096));
+        QCOMPARE(prefs.cacheMessage(), QString("O backend não confirmou a limpeza do cache."));
+    }
+
+    void invalidUsageDisablesClearUntilManualRefreshSucceeds()
+    {
+        Backend backend;
+        auto &prefs = backend.preferences;
+        prefs.setConnection(true, false, "external");
+        prefs.refreshCacheUsage();
+        backend.respond({SocketClient::Reply::None, QJsonObject{{"file_count", 1}, {"total_bytes", -1}}, {}});
+        QVERIFY(prefs.cacheUsage().isEmpty());
+        QVERIFY(!prefs.canClearCache());
+        prefs.clearCache();
+        QCOMPARE(backend.requests, 1);
+
+        prefs.refreshCacheUsage();
+        backend.returnCacheUsage(1, 2048);
+        QVERIFY(prefs.canClearCache());
+        QCOMPARE(prefs.cacheUsage(), QLocale().formattedDataSize(2048));
+    }
 };
 
 QTEST_MAIN(PreferencesTest)
