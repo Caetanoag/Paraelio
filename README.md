@@ -106,8 +106,8 @@ tar -czf build/quickmusic-linux.tar.gz -C build quickmusic-linux
 
 The archive contains a relocatable directory. Keep `quickmusic-runtime/` beside
 `quickmusic` after extracting or moving it. That runtime directory contains the
-backend executable and its license. The QuickMusic license is at
-`share/licenses/quickmusic/LICENSE` inside the archive.
+backend executable and its license. The QuickMusic license and artwork credits
+are under `share/licenses/quickmusic/` inside the archive.
 
 The target system needs the Qt runtime modules listed under [Build](#build)
 and the system `libmpv` shared library. Build both executables for the target
@@ -311,8 +311,9 @@ artwork-derived accents. Clear the option and reopen the app to switch back.
 
 ## License
 
-QuickMusic's source code is licensed under the GNU General Public License,
-version 3 only (`GPL-3.0-only`). [License text](LICENSE)
+QuickMusic's source code and the images listed in the artwork credits are
+licensed under the GNU General Public License, version 3 only
+(`GPL-3.0-only`). [License text](LICENSE) · [Artwork credits](ARTWORK.md)
 
 For the matching source of a release package, use the source archive for the
 same release tag. The QuickMusic commit is also recorded in the package's
