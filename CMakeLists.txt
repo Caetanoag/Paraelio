@@ -79,6 +79,7 @@ if(BUILD_TESTING)
     qt_add_executable(discovery_test
         tests/DiscoveryTest.cpp
         src/AccountController.cpp
+        src/PlaylistController.cpp
         src/PlayerController.cpp
         src/SocketClient.cpp
         src/Artwork.cpp
@@ -92,6 +93,7 @@ if(BUILD_TESTING)
     qt_add_executable(runtime_recovery_test
         tests/RuntimeRecoveryTest.cpp
         src/AccountController.cpp
+        src/PlaylistController.cpp
         src/PlayerController.cpp
         src/SocketClient.cpp
         src/Artwork.cpp

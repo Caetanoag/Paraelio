@@ -100,6 +100,7 @@ QVariantMap displayItem(const QJsonObject &item, const QString &hint = {})
         ? item.value("duration_seconds").toVariant() : time.toVariant();
     return {{"title", title}, {"subtitle", subtitle}, {"videoId", id},
             {"kind", kind}, {"browseId", browseId}, {"duration", duration},
+            {"owned", kind == "playlist" && item.value("owned").toBool()},
             {"thumbnail", thumbnail(item)}, {"rating", item.value("likeStatus").toString()}};
 }
 
@@ -148,10 +149,18 @@ PlayerController::PlayerController(const QString &socketPath, const QString &bac
       m_account([this](const QString &command, const QJsonObject &args, SocketClient::Callback callback) {
           m_client.request(command, args, std::move(callback));
       }),
+      m_playlists([this](const QString &command, const QJsonObject &args, SocketClient::Callback callback) {
+          m_client.request(command, args, std::move(callback));
+      }),
       m_artwork(), m_backendPath(backendPath)
 {
     connect(&m_account, &AccountController::changed, this, &PlayerController::accountChanged);
+    connect(&m_account, &AccountController::changed, this, [this] {
+        m_playlists.setAvailable(m_connected && m_account.configured());
+    });
+    connect(&m_account, &AccountController::sessionChanged, &m_playlists, &PlaylistController::reset);
     connect(&m_account, &AccountController::sessionChanged, this, &PlayerController::reloadAccountViews);
+    connect(&m_playlists, &PlaylistController::libraryRefreshed, this, &PlayerController::applyPlaylistLibrary);
     m_retry.setSingleShot(true);
     connect(&m_retry, &QTimer::timeout, this, &PlayerController::poll);
     m_backendStartup.setSingleShot(true);
@@ -471,6 +480,22 @@ void PlayerController::reloadAccountViews()
         fetchBrowser();
     else
         emit browserChanged();
+}
+
+void PlayerController::applyPlaylistLibrary(const QJsonArray &playlists)
+{
+    if (m_section != "library" || m_category != "playlists")
+        return;
+    m_items.clear();
+    for (const auto &entry : playlists)
+        m_items.append(displayItem(entry.toObject(), "playlist"));
+    m_hasMore = false;
+    if (m_collection.isEmpty()) {
+        ++m_browseRequest;
+        m_loading = false;
+        m_browserError.clear();
+    }
+    emit browserChanged();
 }
 
 void PlayerController::setBusy(bool busy)
