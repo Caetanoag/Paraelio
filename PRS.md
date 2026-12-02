@@ -240,7 +240,16 @@ browsing or rating controls.
 
 ### Verification Results
 
-<!-- Record executed checks and unresolved limitations. -->
+- The Release build, QML lint and offscreen startup passed. The six account
+  regressions and seven Python installer and release tests also passed.
+- Eight playlist cases passed with simulated IPC replies. They cover
+  private creation, rename, deletion confirmation and cancellation, read-only
+  playlists, rejected operations, and a refresh before retry after a lost reply.
+- Discovery and runtime recovery tests could not bind Unix sockets in the
+  local sandbox.
+- Live YouTube Music verification is pending. With an authorized test
+  account, create and rename a private playlist, cancel deletion, then
+  confirm deletion and check each result in the refreshed library.
 
 ## PR 07 — Playlist Tracks
 
