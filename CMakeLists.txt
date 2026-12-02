@@ -20,6 +20,7 @@ target_compile_features(quickmusic PRIVATE cxx_std_17)
 target_include_directories(quickmusic PRIVATE src)
 target_link_libraries(quickmusic PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Network)
 
+set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(quickmusic
     URI QuickMusic
     SOURCES
@@ -30,6 +31,7 @@ qt_add_qml_module(quickmusic
         src/Appearance.cpp src/Appearance.h
     QML_FILES
         qml/Main.qml
+        qml/Theme.qml
         qml/Stage.qml
         qml/BrowserPanel.qml
         qml/QueuePanel.qml
@@ -118,7 +120,7 @@ if(BUILD_TESTING)
         URI AccountTestUi
         OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/AccountTestUi"
         SOURCES src/AccountController.cpp src/AccountController.h
-        QML_FILES qml/AccountDialog.qml qml/ActionButton.qml qml/Glyph.qml tests/AccountDialogWindow.qml
+        QML_FILES qml/AccountDialog.qml qml/ActionButton.qml qml/Glyph.qml qml/Theme.qml tests/AccountDialogWindow.qml
     )
     target_compile_features(account_test PRIVATE cxx_std_17)
     target_include_directories(account_test PRIVATE src)
@@ -131,7 +133,7 @@ if(BUILD_TESTING)
         URI PlaylistTestUi
         OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/PlaylistTestUi"
         SOURCES src/PlaylistController.cpp src/PlaylistController.h
-        QML_FILES qml/PlaylistDialog.qml qml/ActionButton.qml qml/Glyph.qml tests/PlaylistDialogWindow.qml
+        QML_FILES qml/PlaylistDialog.qml qml/ActionButton.qml qml/Glyph.qml qml/Theme.qml tests/PlaylistDialogWindow.qml
     )
     target_compile_features(playlist_test PRIVATE cxx_std_17)
     target_include_directories(playlist_test PRIVATE src)
@@ -144,7 +146,7 @@ if(BUILD_TESTING)
         URI PreferencesTestUi
         OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/PreferencesTestUi"
         SOURCES src/PreferencesController.cpp src/PreferencesController.h
-        QML_FILES qml/PreferencesDialog.qml qml/ActionButton.qml qml/Glyph.qml tests/PreferencesDialogWindow.qml
+        QML_FILES qml/PreferencesDialog.qml qml/ActionButton.qml qml/Glyph.qml qml/Theme.qml tests/PreferencesDialogWindow.qml
     )
     target_compile_features(preferences_test PRIVATE cxx_std_17)
     target_include_directories(preferences_test PRIVATE src)
