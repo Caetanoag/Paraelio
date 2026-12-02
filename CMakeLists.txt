@@ -83,4 +83,16 @@ if(BUILD_TESTING)
     target_link_libraries(discovery_test PRIVATE Qt6::Quick Qt6::Network Qt6::Test)
     add_test(NAME discovery COMMAND discovery_test)
     set_tests_properties(discovery PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    qt_add_executable(runtime_recovery_test
+        tests/RuntimeRecoveryTest.cpp
+        src/PlayerController.cpp
+        src/SocketClient.cpp
+        src/Artwork.cpp
+    )
+    target_compile_features(runtime_recovery_test PRIVATE cxx_std_17)
+    target_include_directories(runtime_recovery_test PRIVATE src)
+    target_link_libraries(runtime_recovery_test PRIVATE Qt6::Quick Qt6::Network Qt6::Test)
+    add_test(NAME runtime_recovery COMMAND runtime_recovery_test)
+    set_tests_properties(runtime_recovery PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()

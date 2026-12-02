@@ -68,8 +68,8 @@ cmake --build build
 
 Use this build with a separately running `muse-backend` service.
 
-Build with Qt Test to check discovery against a simulated backend. These
-tests require a local Unix socket.
+Build with Qt Test to check discovery and recovery against a simulated
+backend. These tests require a local Unix socket.
 
 ```sh
 cmake -S . -B build/tests -DBUILD_TESTING=ON
@@ -187,9 +187,16 @@ runtime dependencies.
 
 The packaged QuickMusic reuses a backend listening on the default socket. If
 the socket is missing or refuses the first connection, QuickMusic starts the
-bundled backend. Closing the window gives a backend started by QuickMusic up
-to 10 seconds to shut down and save the session. An already running service
-continues running after QuickMusic closes.
+bundled backend. If that process exits, QuickMusic checks the socket again
+and can restart it. It stops after three launch attempts. A connection that
+stays up for at least 30 seconds resets that limit. Choose **Tentar novamente**
+to retry after repeated failures or after resolving an incompatible backend.
+
+Closing the window gives a backend started by QuickMusic up to 10 seconds
+to shut down and save the session. An independently started service
+continues running after QuickMusic closes. If playback or queue changes lose
+their IPC reply, QuickMusic reloads playback state and the queue before
+enabling actions again. Check the refreshed state before repeating an action.
 
 For a development build with an empty `MUSE_BACKEND_DIR`, set up your account
 with `muse-backend setup` if needed. Start `muse-backend serve` in one terminal

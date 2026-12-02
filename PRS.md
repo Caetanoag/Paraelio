@@ -123,7 +123,12 @@ services.
 
 ### Verification Results
 
-<!-- Record executed checks and unresolved limitations. -->
+- The Release build with the bundled backend and both Qt Test targets compiled.
+- The seven Python installer and release publication tests passed.
+- The discovery and recovery Qt tests could not open Unix sockets in the
+  local sandbox. Run CTest on a host with Unix socket access.
+- The packaged backend crash smoke test could not start because the sandbox
+  denied binding the D-Bus socket. The real bundled process check is pending.
 
 ## PR 04 — Authentication and Onboarding
 

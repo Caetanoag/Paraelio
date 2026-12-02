@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import signal
 import socket
 import subprocess
 import sys
@@ -24,15 +25,17 @@ def wait_for(check, failure, process=None):
     raise RuntimeError(failure)
 
 
-def status(socket_path):
+def request(socket_path, command):
     try:
         with socket.socket(socket.AF_UNIX) as connection:
             connection.settimeout(2)
             connection.connect(str(socket_path))
-            connection.sendall(b'{"command":"status","args":{}}\n')
+            args = {"timeout": 0} if command == "events" else {}
+            connection.sendall(json.dumps({"command": command, "args": args}).encode() + b"\n")
             with connection.makefile("rb") as response:
-                return json.loads(response.readline())
-    except (FileNotFoundError, ConnectionRefusedError):
+                line = response.readline()
+                return json.loads(line) if line else None
+    except (FileNotFoundError, ConnectionRefusedError, ConnectionResetError, BrokenPipeError):
         return None
 
 
@@ -72,7 +75,7 @@ def smoke(app_path):
             )
             app = subprocess.Popen([app_path], env=env)
             reply = wait_for(
-                lambda: status(socket_path),
+                lambda: request(socket_path, "status"),
                 "The bundled backend did not answer IPC.",
                 process=app,
             )
@@ -80,6 +83,27 @@ def smoke(app_path):
                 raise RuntimeError("The bundled backend returned an invalid playback status.")
             backend_pid = int(pid_file.read_text())
             window = wait_for(lambda: window_id(app.pid), "QuickMusic did not open a window.")
+
+            first_instance = request(socket_path, "events")["data"]["instance"]
+            # The backend service is either the managed process or its bootloader's child.
+            process_group = os.getpgid(backend_pid)
+            bootloader_status = Path(f"/proc/{process_group}/status").read_text().splitlines()
+            if f"PPid:\t{app.pid}" not in bootloader_status:
+                raise RuntimeError("The backend is outside the process group started by QuickMusic.")
+            os.kill(backend_pid, signal.SIGKILL)
+
+            def restarted_instance():
+                events = request(socket_path, "events")
+                if events and events["ok"] and events["data"]["instance"] != first_instance:
+                    return events["data"]["instance"]
+                return None
+
+            instance = wait_for(
+                restarted_instance, "The bundled backend did not restart after a crash.", process=app
+            )
+            backend_pid = int(pid_file.read_text())
+            if request(socket_path, "queue")["data"]["instance"] != instance:
+                raise RuntimeError("The restarted backend returned a queue from another instance.")
 
             subprocess.run(["wmctrl", "-ic", window], check=True, timeout=3)
             if app.wait(timeout=15) != 0:
@@ -98,7 +122,7 @@ def smoke(app_path):
                     except subprocess.TimeoutExpired:
                         process.kill()
                         process.wait(timeout=5)
-    print("QuickMusic launched the bundled backend, received IPC, and shut it down.")
+    print("QuickMusic launched the bundled backend, recovered it after a crash, and shut it down.")
 
 
 if __name__ == "__main__":

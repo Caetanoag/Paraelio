@@ -78,7 +78,11 @@ private:
         if (!response.value("ok").isBool()) {
             finish({Reply::Protocol, {}, tr("O backend retornou uma resposta inválida.")});
         } else if (!response.value("ok").toBool()) {
-            finish({Reply::Backend, {}, response.value("error").toString(tr("Falha no backend."))});
+            const auto error = response.value("error").toString();
+            if (error.isEmpty())
+                finish({Reply::Protocol, {}, tr("O backend retornou um erro inválido.")});
+            else
+                finish({Reply::Backend, {}, error});
         } else {
             finish({Reply::None, response.value("data"), {}});
         }
