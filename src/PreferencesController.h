@@ -21,6 +21,9 @@ class PreferencesController final : public QObject
     Q_PROPERTY(bool syncHistory READ syncHistory NOTIFY valuesChanged FINAL)
     Q_PROPERTY(bool mpris READ mpris NOTIFY valuesChanged FINAL)
     Q_PROPERTY(bool cacheEnabled READ cacheEnabled NOTIFY valuesChanged FINAL)
+    Q_PROPERTY(QString cacheUsage READ cacheUsage NOTIFY changed FINAL)
+    Q_PROPERTY(QString cacheMessage READ cacheMessage NOTIFY changed FINAL)
+    Q_PROPERTY(bool canClearCache READ canClearCache NOTIFY changed FINAL)
 
 public:
     using Request = std::function<void(const QString &, const QJsonObject &, SocketClient::Callback)>;
@@ -37,10 +40,15 @@ public:
     bool syncHistory() const { return m_values.syncHistory; }
     bool mpris() const { return m_values.mpris; }
     bool cacheEnabled() const { return m_values.cacheEnabled; }
+    QString cacheUsage() const { return m_cacheUsage; }
+    QString cacheMessage() const { return m_cacheMessage; }
+    bool canClearCache() const { return m_connected && !busy() && m_hasCachedFiles; }
 
     Q_INVOKABLE void load();
     Q_INVOKABLE void save(bool autoplay, bool syncHistory, bool mpris, bool cacheEnabled);
     Q_INVOKABLE void restartBackend();
+    Q_INVOKABLE void refreshCacheUsage();
+    Q_INVOKABLE void clearCache();
 
 signals:
     void changed();
@@ -54,9 +62,10 @@ private:
         bool cacheEnabled = false;
         bool operator==(const Values &other) const;
     };
-    enum State { Idle, Loading, Saving, Restarting };
+    enum State { Idle, Loading, Saving, Restarting, ReadingCache, ClearingCache };
     static std::optional<Values> parse(const QJsonValue &reply);
     QString savedMessage() const;
+    void readCacheUsage();
 
     Request m_request;
     std::function<bool()> m_restart;
@@ -68,10 +77,13 @@ private:
     bool m_pendingRestart = false;
     bool m_checkSave = false;
     bool m_checkRestart = false;
+    bool m_hasCachedFiles = false;
     quint64 m_generation = 0;
     QString m_instance;
     QString m_restartFrom;
     QString m_message;
+    QString m_cacheUsage;
+    QString m_cacheMessage;
     Values m_values;
     Values m_expected;
 };

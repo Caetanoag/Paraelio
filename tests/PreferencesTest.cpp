@@ -1,5 +1,6 @@
 #include "PreferencesController.h"
 
+#include <QLocale>
 #include <QQmlApplicationEngine>
 #include <QQuickItem>
 #include <QQuickStyle>
@@ -40,11 +41,20 @@ struct Backend {
         std::exchange(callback, {})(reply);
     }
 
-    void returnSettings(bool autoplay, bool syncHistory, bool mpris, bool cacheEnabled = true)
+    void returnSettings(bool autoplay, bool syncHistory, bool mpris, bool cacheEnabled = true,
+                        int cachedFiles = 0, int cachedBytes = 0)
     {
         QCOMPARE(command, QString("config_get"));
         respond({SocketClient::Reply::None,
                  QJsonObject{{"settings", settings(autoplay, syncHistory, mpris, cacheEnabled)}}, {}});
+        returnCacheUsage(cachedFiles, cachedBytes);
+    }
+
+    void returnCacheUsage(int files, int bytes)
+    {
+        QCOMPARE(command, QString("cache_status"));
+        QVERIFY(args.isEmpty());
+        respond({SocketClient::Reply::None, QJsonObject{{"file_count", files}, {"total_bytes", bytes}}, {}});
     }
 
     void returnSaved()
@@ -84,8 +94,9 @@ private slots:
         backend.respond({SocketClient::Reply::None, QJsonObject{{"settings", QJsonObject{}}}, {}});
         QVERIFY(!prefs.loaded());
         QVERIFY(!prefs.message().isEmpty());
+        backend.returnCacheUsage(0, 0);
         prefs.save(true, true, true, true);
-        QCOMPARE(backend.requests, 1);
+        QCOMPARE(backend.requests, 2);
 
         prefs.load();
         backend.returnSettings(true, false, true);
@@ -103,7 +114,7 @@ private slots:
         prefs.load();
         backend.returnSettings(true, true, true);
         prefs.save(true, true, true, true);
-        QCOMPARE(backend.requests, 1);
+        QCOMPARE(backend.requests, 2);
 
         prefs.save(true, false, false, true);
         const QJsonObject expected{{"settings", QJsonObject{
@@ -156,7 +167,7 @@ private slots:
         backend.respond({SocketClient::Reply::Transport, {}, {}});
         QVERIFY(prefs.busy());
         prefs.save(false, true, true, true);
-        QCOMPARE(backend.requests, 4);
+        QCOMPARE(backend.requests, 5);
         backend.returnSettings(false, true, true);
         QVERIFY(!prefs.autoplay());
         QVERIFY(prefs.restartRequired());

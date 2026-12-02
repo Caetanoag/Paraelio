@@ -85,6 +85,8 @@ private:
                 respond(socket, QJsonObject{{"restart_required", true}});
             else
                 socket->disconnectFromServer();
+        } else if (command == "cache_status") {
+            respond(socket, QJsonObject{{"file_count", 0}, {"total_bytes", 0}});
         } else {
             respond(socket, QJsonValue::Null);
         }

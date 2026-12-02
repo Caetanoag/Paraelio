@@ -8,8 +8,9 @@ Dialog {
 
     required property PreferencesController preferences
     required property color accent
+    property bool confirmingClear: false
     readonly property bool editable: preferences.connected && preferences.loaded
-        && !preferences.busy
+        && !preferences.busy && !confirmingClear
     readonly property bool dirty: autoplay.checked !== preferences.autoplay
         || syncHistory.checked !== preferences.syncHistory || mpris.checked !== preferences.mpris
         || cacheEnabled.checked !== preferences.cacheEnabled
@@ -46,10 +47,15 @@ Dialog {
         readValues()
         preferences.load()
     }
+    onClosed: confirmingClear = false
 
     Connections {
         target: dialog.preferences
         function onValuesChanged(): void { dialog.readValues() }
+        function onChanged(): void {
+            if (!dialog.preferences.canClearCache)
+                dialog.confirmingClear = false
+        }
     }
 
     contentItem: ColumnLayout {
@@ -80,6 +86,67 @@ Dialog {
                 Layout.fillWidth: true
                 text: qsTr("Usar cache de áudio")
             }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+
+            Label {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                text: dialog.confirmingClear ? qsTr("Remover os arquivos de áudio em cache?")
+                    : dialog.preferences.cacheUsage ? qsTr("%1 em cache").arg(dialog.preferences.cacheUsage)
+                    : dialog.preferences.connected && dialog.preferences.busy ? qsTr("Consultando o cache…")
+                    : qsTr("Uso do cache indisponível.")
+                wrapMode: Text.WordWrap
+            }
+
+            ActionButton {
+                text: qsTr("Atualizar uso")
+                showLabel: true
+                visible: !dialog.confirmingClear
+                enabled: dialog.preferences.connected && !dialog.preferences.busy
+                onClicked: dialog.preferences.refreshCacheUsage()
+            }
+            ActionButton {
+                id: clearCache
+                text: qsTr("Limpar cache")
+                showLabel: true
+                visible: !dialog.confirmingClear
+                enabled: dialog.preferences.canClearCache
+                onClicked: {
+                    dialog.confirmingClear = true
+                    cancelClear.forceActiveFocus()
+                }
+            }
+            ActionButton {
+                id: cancelClear
+                text: qsTr("Cancelar")
+                showLabel: true
+                visible: dialog.confirmingClear
+                onClicked: {
+                    dialog.confirmingClear = false
+                    clearCache.forceActiveFocus()
+                }
+            }
+            ActionButton {
+                text: qsTr("Confirmar limpeza")
+                showLabel: true
+                visible: dialog.confirmingClear
+                enabled: dialog.preferences.canClearCache
+                onClicked: {
+                    dialog.confirmingClear = false
+                    dialog.preferences.clearCache()
+                }
+            }
+        }
+
+        Label {
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            visible: text.length > 0
+            text: dialog.preferences.cacheMessage
+            wrapMode: Text.WordWrap
         }
 
         Label {
