@@ -53,25 +53,30 @@ Dialog {
         spacing: 8
 
         ColumnLayout {
+            Layout.fillWidth: true
             enabled: dialog.editable
             spacing: 2
 
             CheckBox {
                 id: autoplay
-                text: qsTr("Continuar com recomendações ao fim da fila")
+                Layout.fillWidth: true
+                text: qsTr("Recomendações ao fim da fila")
             }
             CheckBox {
                 id: syncHistory
+                Layout.fillWidth: true
                 text: qsTr("Sincronizar o histórico com o YouTube Music")
             }
             CheckBox {
                 id: mpris
-                text: qsTr("Integrar com os controles de mídia do sistema (MPRIS)")
+                Layout.fillWidth: true
+                text: qsTr("Controles de mídia do sistema (MPRIS)")
             }
         }
 
         Label {
             Layout.fillWidth: true
+            Layout.minimumWidth: 0
             visible: text.length > 0
             text: dialog.preferences.message || (dialog.preferences.connected ? ""
                 : qsTr("Aguardando conexão com o backend."))
