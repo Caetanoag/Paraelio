@@ -64,13 +64,13 @@ ItemDelegate {
             Layout.preferredWidth: 42
             Layout.preferredHeight: 42
             radius: 6
-            color: "#282a3e"
+            color: Theme.color("surface", "#282a3e")
             clip: true
 
             Glyph {
                 anchors.centerIn: parent
                 name: row.entry.kind === "artist" ? "now" : row.entry.kind === "playlist" ? "queue" : "note"
-                color: "#b4c0db"
+                color: Theme.color("muted", "#b4c0db")
             }
 
             Image {
@@ -90,7 +90,7 @@ ItemDelegate {
             Text {
                 Layout.fillWidth: true
                 text: row.entry.title || qsTr("Sem título")
-                color: row.currentTrack ? Qt.lighter(row.accent, 1.55) : "#f4f4fb"
+                color: row.currentTrack ? Theme.color("foreground", Qt.lighter(row.accent, 1.55)) : Theme.color("foreground", "#f4f4fb")
                 font.family: row.font.family
                 font.pixelSize: 15
                 font.weight: Font.DemiBold
@@ -102,7 +102,7 @@ ItemDelegate {
                 Layout.fillWidth: true
                 visible: text.length > 0
                 text: row.detail
-                color: "#b5bdd3"
+                color: Theme.color("muted", "#b5bdd3")
                 font.family: row.font.family
                 font.pixelSize: 13
                 elide: Text.ElideRight
@@ -113,7 +113,7 @@ ItemDelegate {
         Text {
             visible: text.length > 0
             text: row.timeText(row.entry.duration)
-            color: "#bcc3d6"
+            color: Theme.color("muted", "#bcc3d6")
             font.family: row.font.family
             font.pixelSize: 13
             textFormat: Text.PlainText
