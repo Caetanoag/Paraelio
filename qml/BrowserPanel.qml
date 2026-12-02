@@ -43,8 +43,8 @@ Rectangle {
     function clearSelection(): void { results.positionViewAtBeginning() }
 
     radius: 22
-    color: "#ed141420"
-    border.color: "#29ffffff"
+    color: Theme.color("surface", "#ed141420")
+    border.color: Theme.color("foreground", "#29ffffff")
 
     Rectangle {
         anchors.top: parent.top
@@ -81,7 +81,7 @@ Rectangle {
                     ? (panel.player.collection.title || panel.kindLabel(panel.player.collection.kind))
                     : panel.home ? qsTr("Início") : panel.searching ? qsTr("Buscar")
                     : panel.library ? qsTr("Sua biblioteca") : qsTr("Histórico")
-                color: "#f7f7ff"
+                color: Theme.color("foreground", "#f7f7ff")
                 font.pixelSize: 24
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
@@ -127,15 +127,15 @@ Rectangle {
                 leftPadding: 14
                 rightPadding: 14
                 selectByMouse: true
-                color: "#f4f4fd"
+                color: Theme.color("foreground", "#f4f4fd")
                 placeholderTextColor: "#a6aec6"
                 placeholderText: qsTr("Música, artista, álbum ou playlist")
                 Accessible.name: qsTr("Termo de busca")
 
                 background: Rectangle {
                     radius: 12
-                    color: "#0e0e18"
-                    border.color: searchEntry.activeFocus ? panel.accent : "#32ffffff"
+                    color: Theme.color("input", "#0e0e18")
+                    border.color: searchEntry.activeFocus ? panel.accent : Theme.color("foreground", "#32ffffff")
                 }
 
                 function submit(): void {
@@ -207,7 +207,7 @@ Rectangle {
                 Layout.fillWidth: true
                 text: [panel.kindLabel(panel.player.collection.kind || ""), panel.player.collection.subtitle]
                     .filter(Boolean).join(" · ")
-                color: "#b5bdd3"
+                color: Theme.color("muted", "#b5bdd3")
                 font.pixelSize: 14
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
@@ -237,7 +237,7 @@ Rectangle {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 1
-            color: "#21ffffff"
+            color: Theme.color("foreground", "#21ffffff")
         }
 
         Text {
@@ -249,7 +249,7 @@ Rectangle {
                        ? qsTr("Entre no YouTube Music pelo botão Entrar.")
                 : panel.player.browserError ? panel.player.browserError
                 : ""
-            color: panel.player.browserError ? "#ffc0c7" : "#bfc8dc"
+            color: panel.player.browserError ? Theme.color("danger", "#ffc0c7") : Theme.color("muted", "#bfc8dc")
             font.pixelSize: 14
             wrapMode: Text.Wrap
             textFormat: Text.PlainText
@@ -259,7 +259,7 @@ Rectangle {
             Layout.fillWidth: true
             visible: panel.playlistLibrary && text.length > 0
             text: panel.player.playlists.message
-            color: "#bfc8dc"
+            color: Theme.color("muted", "#bfc8dc")
             font.pixelSize: 14
             wrapMode: Text.Wrap
             textFormat: Text.PlainText
@@ -282,7 +282,7 @@ Rectangle {
                     topPadding: 9
                     bottomPadding: 5
                     text: section
-                    color: "#dce2f2"
+                    color: Theme.color("foreground", "#dce2f2")
                     font.pixelSize: 16
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
@@ -357,7 +357,7 @@ Rectangle {
                     : panel.searching && panel.player.query.length === 0 ? qsTr("O que você quer ouvir?")
                     : panel.player.section === "history" ? qsTr("Nenhuma reprodução registrada.")
                     : qsTr("Nenhum resultado.")
-                color: "#aeb7cd"
+                color: Theme.color("muted", "#aeb7cd")
                 font.pixelSize: 15
                 wrapMode: Text.Wrap
                 horizontalAlignment: Text.AlignHCenter
