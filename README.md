@@ -10,6 +10,51 @@ artwork-derived accents, and compact control bar from the Muse Quickshell overla
 The radial markers show track progress. The fallback artwork comes from the
 same overlay.
 
+## Install from a release archive
+
+Extract the Linux x86_64 archive and run its included installer as your
+regular user. Use the filename of your download in the first command.
+
+```sh
+tar -xzf quickmusic-0.1.0-linux-x86_64.tar.gz
+./quickmusic-linux/install.sh
+```
+
+Open **QuickMusic** from the application menu. The installer registers the
+launcher and its icon and copies QuickMusic, the bundled backend, and its
+license into `quickmusic-installation/` under your XDG data directory. It
+uses the `XDG_DATA_HOME` of your desktop session, or `~/.local/share` by
+default. The extracted archive can be removed after installation.
+
+If you need to set up an account, run the packaged backend's `setup` command
+before opening QuickMusic.
+
+```sh
+"$HOME/.local/share/quickmusic-installation/bin/quickmusic-runtime/muse-backend" setup
+```
+
+To uninstall, close QuickMusic and run the installed copy of the installer.
+
+```sh
+"$HOME/.local/share/quickmusic-installation/install.sh" --uninstall
+```
+
+If your desktop session sets `XDG_DATA_HOME`, use that directory in place of
+`$HOME/.local/share` in these commands. To replace an older archive
+installation, uninstall it first, then install the new archive. Removal
+preserves account settings, sessions, history, and cache.
+
+The installer needs a shell and GNU coreutils. Install a Qt runtime at least
+as recent as the Qt version used to build the archive, with the QML modules
+listed under [Build](#build) and the Qt platform plugin for your Wayland or
+X11 session. The bundled backend needs the system `libmpv.so.2` library.
+Install these dependencies using your distribution's packages.
+
+The archive install and removal were tested on Arch Linux x86_64 with Qt
+6.12.0 and mpv 0.42.0. Launcher discovery and icon lookup were checked with
+GIO and GTK. Interactive Wayland and X11 menu launch and close checks are
+pending.
+
 ## Build
 
 Install CMake 3.21 or newer, a C++17 compiler, and Qt 6.7 or newer with Qt
@@ -57,51 +102,6 @@ tar -xzf build/quickmusic-linux.tar.gz
 ./quickmusic-linux/bin/quickmusic-runtime/muse-backend setup
 ./quickmusic-linux/bin/quickmusic
 ```
-
-## Install from a release archive
-
-Extract the Linux x86_64 archive and run its included installer as your
-regular user. Use the filename of your download in the first command.
-
-```sh
-tar -xzf quickmusic-0.1.0-linux-x86_64.tar.gz
-./quickmusic-linux/install.sh
-```
-
-Open **QuickMusic** from the application menu. The installer registers the
-launcher and its icon and copies QuickMusic, the bundled backend, and its
-license into `quickmusic-installation/` under your XDG data directory. It
-uses the `XDG_DATA_HOME` of your desktop session, or `~/.local/share` by
-default. The extracted archive can be removed after installation.
-
-If you need to set up an account, run the packaged backend's `setup` command
-before opening QuickMusic.
-
-```sh
-"$HOME/.local/share/quickmusic-installation/bin/quickmusic-runtime/muse-backend" setup
-```
-
-To uninstall, close QuickMusic and run the installed copy of the installer.
-
-```sh
-"$HOME/.local/share/quickmusic-installation/install.sh" --uninstall
-```
-
-If your desktop session sets `XDG_DATA_HOME`, use that directory in place of
-`$HOME/.local/share` in these commands. To replace an older archive
-installation, uninstall it first, then install the new archive. Removal
-preserves account settings, sessions, history, and cache.
-
-The installer needs a shell and GNU coreutils. Install a Qt runtime at least
-as recent as the Qt version used to build the archive, with the QML modules
-listed under [Build](#build) and the Qt platform plugin for your Wayland or
-X11 session. The bundled backend needs the system `libmpv.so.2` library.
-Install these dependencies using your distribution's packages.
-
-The archive install and removal were tested on Arch Linux x86_64 with Qt
-6.12.0 and mpv 0.42.0. Launcher discovery and icon lookup were checked with
-GIO and GTK. Interactive Wayland and X11 menu launch and close checks are
-pending.
 
 ## Install on Linux
 
