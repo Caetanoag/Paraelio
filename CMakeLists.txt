@@ -34,6 +34,7 @@ qt_add_qml_module(quickmusic
         qml/QueuePanel.qml
         qml/ActionButton.qml
         qml/AccountDialog.qml
+        qml/PreferencesDialog.qml
         qml/PlaylistDialog.qml
         qml/PlaylistPicker.qml
         qml/TrackRow.qml
