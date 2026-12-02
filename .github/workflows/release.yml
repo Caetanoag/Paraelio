@@ -53,7 +53,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes dbus-daemon libegl-dev libgl-dev libmpv2 \
-            libxcb-cursor0 libxkbcommon-x11-0 openbox playerctl wmctrl xauth xvfb
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-randr0 libxcb-render0 libxcb-render-util0 libxcb-shape0 \
+            libxcb-shm0 libxcb-sync1 libxcb-util1 libxcb-xfixes0 \
+            libxcb-xinerama0 libxcb-xinput0 libxcb-xkb1 libx11-xcb1 \
+            libxkbcommon-x11-0 libxrender1 openbox playerctl wmctrl xauth xvfb
 
       - name: Set up Python
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
@@ -71,6 +75,21 @@ jobs:
           qt_dir="$RUNNER_TEMP/qt/6.8.3/gcc_64"
           printf 'CMAKE_PREFIX_PATH=%s\nLD_LIBRARY_PATH=%s/lib\nQT_PLUGIN_PATH=%s/plugins\nQML_IMPORT_PATH=%s/qml\n' \
             "$qt_dir" "$qt_dir" "$qt_dir" "$qt_dir" >> "$GITHUB_ENV"
+
+      - name: Check Qt XCB runtime dependencies
+        run: |
+          set -euo pipefail
+          plugin="$QT_PLUGIN_PATH/platforms/libqxcb.so"
+          if [[ ! -f $plugin ]]; then
+            echo "::error::Qt's XCB platform plugin was not found at $plugin."
+            exit 1
+          fi
+          dependencies=$(ldd "$plugin")
+          printf '%s\n' "$dependencies"
+          if grep -Fq 'not found' <<< "$dependencies"; then
+            echo "::error::Qt's XCB platform plugin has unresolved runtime dependencies."
+            exit 1
+          fi
 
       - name: Check out Muse Backend main
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -127,6 +146,8 @@ jobs:
 
       - name: Test the packaged app and bundled backend
         working-directory: quickmusic
+        env:
+          QT_DEBUG_PLUGINS: '1'
         run: |
           xvfb-run -a dbus-run-session -- python3 tests/smoke_release.py \
             "$RUNNER_TEMP/extracted/quickmusic-linux/bin/quickmusic"
