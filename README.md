@@ -19,8 +19,8 @@ two files together and use their published names in these commands. Run the
 included installer as your regular user.
 
 ```sh
-sha256sum --check quickmusic-0.1.0-linux-x86_64.tar.gz.sha256 &&
-tar -xzf quickmusic-0.1.0-linux-x86_64.tar.gz &&
+sha256sum --check quickmusic-1.0.0-linux-x86_64.tar.gz.sha256 &&
+tar -xzf quickmusic-1.0.0-linux-x86_64.tar.gz &&
 ./quickmusic-linux/install.sh
 ```
 
