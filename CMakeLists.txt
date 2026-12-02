@@ -25,6 +25,7 @@ qt_add_qml_module(quickmusic
     SOURCES
         src/PlayerController.cpp src/PlayerController.h
         src/AccountController.cpp src/AccountController.h
+        src/PlaylistController.cpp src/PlaylistController.h
     QML_FILES
         qml/Main.qml
         qml/Stage.qml
