@@ -129,7 +129,7 @@ without running backend commands or editing configuration files.
 | Branch | `feature-playback-preferences` |
 | Dependencies | 02 |
 | Implementation | Implemented (live history verification pending) |
-| Merge | Pending |
+| Merge | Merged ([#9](https://github.com/Caetanoag/quickmusic/pull/9)) |
 
 - [x] Save autoplay, YouTube Music history sync, and MPRIS preferences.
 - [x] Apply changes by restarting the managed backend from the app. Show

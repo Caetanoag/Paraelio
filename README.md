@@ -12,13 +12,20 @@ same overlay.
 
 ## Install from a release archive
 
-Extract the Linux x86_64 archive and run its included installer as your
-regular user. Use the filename of your download in the first command.
+When a release archive is available, download the Linux x86_64 archive and
+its matching SHA-256 checksum from
+[GitHub Releases](https://github.com/Caetanoag/quickmusic/releases). Keep the
+two files together and use their published names in these commands. Run the
+included installer as your regular user.
 
 ```sh
-tar -xzf quickmusic-0.1.0-linux-x86_64.tar.gz
+sha256sum --check quickmusic-0.1.0-linux-x86_64.tar.gz.sha256 &&
+tar -xzf quickmusic-0.1.0-linux-x86_64.tar.gz &&
 ./quickmusic-linux/install.sh
 ```
+
+To build from source, see [Build](#build). To bundle the backend in a local
+build, see [Package for Linux](#package-for-linux).
 
 Open **QuickMusic** from the application menu. The installer registers the
 launcher and its icon and copies QuickMusic, the bundled backend, and its
@@ -72,6 +79,12 @@ recovery tests require a local Unix socket.
 cmake -S . -B build/tests -DBUILD_TESTING=ON
 cmake --build build/tests
 ctest --test-dir build/tests --output-on-failure
+```
+
+Run the desktop installer and release script tests with Python 3.
+
+```sh
+python3 -m unittest discover -s tests -v
 ```
 
 ## Package for Linux
@@ -129,20 +142,15 @@ manual run also builds and publishes its release. A retry replaces the
 assets of an incomplete workflow draft as a pair. Published releases keep
 their original assets.
 
-Download both release assets into the same directory, then verify and
-extract the archive. Substitute the published version if it differs.
+Follow [Install from a release archive](#install-from-a-release-archive) to
+verify the distributed files. Inspect `quickmusic-linux/build-info.json`
+after extraction to identify the bundled revisions.
 
-```sh
-sha256sum --check quickmusic-0.1.0-linux-x86_64.tar.gz.sha256
-tar -xzf quickmusic-0.1.0-linux-x86_64.tar.gz
-cat quickmusic-linux/build-info.json
-```
-
-## Install on Linux
+## Install a local package build
 
 After compiling the package build, choose one of these installers and run it
-from the checkout root. Each uses `build/package` by default and installs a
-launcher named `quickmusic`.
+from the checkout root. Each uses `build/package` by default and installs the
+`quickmusic` command and its bundled runtime.
 
 ```sh
 ./scripts/install.sh --local
@@ -195,7 +203,8 @@ enabling actions again. Check the refreshed state before repeating an action.
 
 For a development build with an empty `MUSE_BACKEND_DIR`, start
 `muse-backend serve` in one terminal and run `./build/quickmusic` in another.
-Then sign in from the app.
+Launch both processes with the same XDG environment so they agree on the
+default socket. Then sign in from the app.
 
 QuickMusic uses `$XDG_RUNTIME_DIR/muse-backend.sock` by default. If
 `XDG_RUNTIME_DIR` is unset, it uses
@@ -221,9 +230,9 @@ track to play it or a supported collection to browse it. Choose
 tracks. A failed or empty radio lookup leaves playback and the queue in place.
 These actions require a backend with the `home` and `radio` IPC commands.
 
-See the [changelog](CHANGELOG.md) for user-visible changes and the
+See the [changelog](CHANGELOG.md) for user-visible changes. The
 [backend IPC reference](https://github.com/Caetanoag/muse-backend/blob/main/API.md)
-for the protocol used by QuickMusic.
+requires access to the Muse Backend repository.
 
 ## Sign in
 
