@@ -73,11 +73,11 @@ without running backend commands or editing configuration files.
 | Owner | QuickMusic |
 | Branch | `feature-account-onboarding` |
 | Dependencies | 02, 03 |
-| Implementation | Planned |
+| Implementation | Implemented (browser verification pending) |
 | Merge | Pending |
 
 - [ ] Guide browser sign-in and account selection from a clean profile.
-- [ ] Provide GUI actions for switching accounts, signing out, and
+- [x] Provide GUI actions for switching accounts, signing out, and
   reauthenticating, with recovery after cancellation or failure.
 
 ### 05 — Linux Desktop Installation
