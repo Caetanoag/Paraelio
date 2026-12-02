@@ -15,6 +15,7 @@ ApplicationWindow {
     property bool restoreMaximized: false
     property color accent: player.accent
     property string noticeMessage
+    property bool onboardingShown: false
 
     title: "QuickMusic"
     width: 1060
@@ -45,6 +46,11 @@ ApplicationWindow {
             browser.focusSearch()
         else if (section === "now" && player.queueLength > 0)
             stage.focusPlay()
+    }
+
+    function openAccount(): void {
+        onboardingShown = true
+        accountDialog.open()
     }
 
     Component.onCompleted: {
@@ -82,6 +88,11 @@ ApplicationWindow {
         function onNotice(message: string): void {
             window.noticeMessage = message
             noticeTimer.restart()
+        }
+
+        function onAccountChanged(): void {
+            if (window.player.accountMissing && !window.onboardingShown)
+                window.openAccount()
         }
     }
 
@@ -359,16 +370,29 @@ ApplicationWindow {
                 onClicked: window.player.retryConnection()
             }
 
+            ActionButton {
+                id: accountButton
+                anchors.right: parent.right
+                anchors.rightMargin: serviceStatus.anchors.leftMargin
+                anchors.verticalCenter: parent.verticalCenter
+                visible: window.player.connected
+                text: window.player.accountMissing ? qsTr("Entrar") : qsTr("Conta")
+                showLabel: true
+                onClicked: window.openAccount()
+            }
+
             Text {
                 id: serviceStatus
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.left: parent.left
                 anchors.leftMargin: window.width < 700 ? 17 : 28
-                anchors.right: retryBackend.visible ? retryBackend.left : parent.right
-                anchors.rightMargin: retryBackend.visible ? 12 : anchors.leftMargin
+                anchors.right: retryBackend.visible ? retryBackend.left
+                    : accountButton.visible ? accountButton.left : parent.right
+                anchors.rightMargin: retryBackend.visible || accountButton.visible ? 12 : anchors.leftMargin
                 text: !window.player.connected ? (window.player.connectionError || qsTr("Conectando ao backend…"))
                     : window.player.playbackError ? window.player.playbackError
-                    : window.player.accountMissing ? qsTr("Conta indisponível · execute muse-backend setup")
+                    : window.player.accountMissing ? qsTr("Entre no YouTube Music para acessar sua biblioteca")
+                    : window.player.account.status === AccountController.Expired ? qsTr("Sessão expirada · entre novamente em Conta")
                     : ""
                 color: window.player.playbackError ? "#ffc0c7" : "#aeb6cc"
                 font.pixelSize: 13
@@ -408,6 +432,14 @@ ApplicationWindow {
     QueuePanel {
         id: queue
         player: window.player
+        accent: window.accent
+    }
+
+    AccountDialog {
+        id: accountDialog
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(500, window.width - 32)
+        account: window.player.account
         accent: window.accent
     }
 
