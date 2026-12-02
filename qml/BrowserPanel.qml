@@ -13,6 +13,8 @@ Rectangle {
     readonly property bool library: player.section === "library"
     readonly property bool hasCollection: !!player.collection.kind
     readonly property bool playlistLibrary: library && player.category === "playlists" && !hasCollection
+    readonly property bool playlistOpen: player.collection.kind === "playlist"
+    signal addTrackToPlaylist(string videoId, string title)
 
     function focusSearch(): void {
         if (searchEntry.visible)
@@ -102,7 +104,7 @@ Rectangle {
                 showLabel: panel.playlistLibrary && panel.player.playlists.needsRefresh
                 visible: !panel.searching || panel.hasCollection || panel.player.query.length > 0
                 enabled: panel.player.connected && !panel.player.loading
-                    && (!panel.playlistLibrary || !panel.player.playlists.working)
+                    && (!(panel.playlistLibrary || panel.playlistOpen) || !panel.player.playlists.working)
                 onClicked: {
                     if (panel.playlistLibrary && panel.player.playlists.needsRefresh)
                         panel.player.playlists.refresh()
@@ -311,6 +313,8 @@ Rectangle {
                     canQueue: !!entry.videoId
                     canStartRadio: !!entry.videoId
                     showActions: panel.playlistLibrary && entry.kind === "playlist" && !!entry.browseId
+                    showPlaylistActions: !!entry.videoId
+                    playlistActionsEnabled: panel.player.playlists.canEdit && !panel.player.loading
                     highlighted: results.activeFocus && results.currentIndex === index
                     actionLabel: showActions ? qsTr("Gerenciar playlist") : qsTr("Adicionar à fila")
                     detail: [entry.subtitle, panel.kindLabel(entry.kind),
@@ -327,6 +331,13 @@ Rectangle {
                             panel.player.addTrack(row.entry.videoId)
                     }
                     onRadioRequested: panel.player.startRadio(entry.videoId)
+                    onPlaylistActionsRequested: {
+                        playlistActions.track = row.entry
+                        playlistActions.playlistId = panel.player.collection.browseId || ""
+                        playlistActions.canRemove = panel.playlistOpen && panel.player.collection.owned
+                            && !!row.entry.setVideoId
+                        playlistActions.popup()
+                    }
                 }
             }
 
@@ -364,6 +375,27 @@ Rectangle {
         }
     }
 
+    Menu {
+        id: playlistActions
+        property var track: ({})
+        property string playlistId: ""
+        property bool canRemove: false
+
+        MenuItem {
+            text: qsTr("Adicionar à playlist…")
+            enabled: panel.player.playlists.canEdit
+            onTriggered: panel.addTrackToPlaylist(playlistActions.track.videoId, playlistActions.track.title)
+        }
+
+        MenuItem {
+            text: qsTr("Remover desta playlist")
+            visible: playlistActions.canRemove
+            height: visible ? implicitHeight : 0
+            enabled: panel.player.playlists.canEdit && !panel.player.loading
+            onTriggered: panel.player.removePlaylistTrack(playlistActions.playlistId, playlistActions.track)
+        }
+    }
+
     PlaylistDialog {
         id: playlistDialog
         anchors.centerIn: Overlay.overlay
@@ -374,6 +406,9 @@ Rectangle {
 
     Connections {
         target: panel.player.account
-        function onSessionChanged(): void { playlistDialog.close() }
+        function onSessionChanged(): void {
+            playlistDialog.close()
+            playlistActions.close()
+        }
     }
 }
