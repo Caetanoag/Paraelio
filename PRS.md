@@ -88,3 +88,266 @@ archive's recorded backend revision describes the bundled executable.
   bind. The GUI lifecycle test needs an Xvfb runner.
 - GitHub Actions validation on Ubuntu 24.04, the GUI lifecycle test, and
   release publication are pending.
+
+## PR 02 — Runtime Recovery
+
+Branch `feature-runtime-recovery` from `main`.
+
+PR title — `fix: recover the bundled backend after a crash`
+
+### Motivation and Scope
+
+The client already reconnects to IPC, but only its first connection attempt
+can start the bundled process. After feature 01, extend that lifecycle with
+bounded recovery for the process QuickMusic owns. Reuse the existing IPC
+framing, event polling, and snapshot validation.
+
+### Acceptance Criteria
+
+- [ ] Stop the bundled backend during playback. The client restarts it with
+  bounded attempts, reconnects, and requests fresh state and queue snapshots.
+  After repeated failures, the UI offers a recovery action.
+- [ ] A server reached through the default socket or an explicit `--socket`
+  stays running when QuickMusic reconnects or closes if the app did not
+  start it.
+- [ ] Malformed or incompatible IPC receives an actionable message.
+  Replies from an old instance are discarded. A lost mutation reply causes
+  a state refresh before a retry, with no automatic replay.
+- [ ] Cover process recovery and stale or incompatible replies in regression
+  tests. Record the build and the real bundled-process check separately.
+
+### Out of Scope
+
+Account UI, new playback commands, and restarts of independently managed
+services.
+
+### Verification Results
+
+<!-- Record executed checks and unresolved limitations. -->
+
+## PR 04 — Authentication and Onboarding
+
+Branch `feature-account-onboarding` from `main`.
+
+PR title — `feat: guide YouTube Music sign-in from the desktop app`
+
+### Motivation and Scope
+
+After features 02 and 03, replace the terminal setup prompt with a GUI flow
+for a single active account. Guide browser sign-in and select from accounts
+returned by the backend. Reuse `auth_status`, `auth_accounts`, and
+`auth_setup` with the session lifecycle in
+[Muse Backend PR 03](https://github.com/Caetanoag/muse-backend/blob/main/PRS.md#pr-03--account-session-lifecycle).
+
+### Acceptance Criteria
+
+- [ ] In a clean profile, the user can sign in through a supported browser,
+  select the intended account in QuickMusic, and open its library without
+  invoking backend commands.
+- [ ] The account screen supports switching, sign-out, and reauthentication.
+  After sign-out or a successful switch, views associated with the
+  previous account are cleared or reloaded.
+- [ ] Cancellation, an expired session, and network failure produce distinct
+  UI states with a way to continue. An unsuccessful switch keeps the
+  previous session available.
+- [ ] Cover the states with test IPC replies. Verify the first launch and
+  reauthentication with an authorized account in a documented browser.
+
+### Out of Scope
+
+Multiple active profiles, manual cookie and header entry in the GUI, and
+changing the browser's Google session on sign-out.
+
+### Verification Results
+
+<!-- Record executed checks and unresolved limitations. -->
+
+## PR 05 — Linux Desktop Installation
+
+Branch `feature-linux-desktop-installation` from `main`.
+
+PR title — `feat: install QuickMusic in the Linux application menu`
+
+### Motivation and Scope
+
+After feature 01, provide one supported per-user installation and removal
+path from the downloaded archive. Install a `.desktop` entry and app icon
+with the existing executable and bundled runtime.
+
+### Acceptance Criteria
+
+- [ ] Install from the archive as a regular user on a documented Linux
+  baseline with its runtime dependencies. The installation requires
+  neither a source checkout nor compilation tools.
+- [ ] Open QuickMusic from the application menu with its expected name and
+  icon. Record launch and close results in supported Wayland and X11
+  sessions.
+- [ ] Uninstall the files owned by the installation. Preserve user
+  configuration, sessions, history, and cache.
+- [ ] Document install, uninstall, runtime dependencies, and the tested
+  baseline. Record package and real desktop checks separately.
+
+### Out of Scope
+
+New distribution formats, system-wide installation from the release
+archive, and changes to development installers.
+
+### Verification Results
+
+<!-- Record executed checks and unresolved limitations. -->
+
+## PR 06 — Playlist Lifecycle
+
+Branch `feature-playlist-lifecycle` from `main`.
+
+PR title — `feat: manage playlist creation, naming, and deletion`
+
+### Motivation and Scope
+
+After feature 04, use the existing playlist IPC commands to manage the
+lifecycle of playlists in the library.
+
+### Acceptance Criteria
+
+- [ ] Create a private playlist from the library, rename it, and verify
+  both changes after the library refreshes.
+- [ ] Confirm deletion in the GUI. Cancelling preserves the playlist.
+  Confirming deletion removes it from the refreshed library.
+- [ ] An uneditable playlist or a rejected request receives a clear
+  message. A lost response causes a refresh before a retry.
+- [ ] Cover successful, declined, and failed operations with test IPC
+  replies and document the available actions.
+
+### Out of Scope
+
+Track membership, playlist privacy editing, and changes to collection
+browsing or rating controls.
+
+### Verification Results
+
+<!-- Record executed checks and unresolved limitations. -->
+
+## PR 07 — Playlist Tracks
+
+Branch `feature-playlist-tracks` from `main`.
+
+PR title — `feat: add and remove tracks in playlists`
+
+### Motivation and Scope
+
+After feature 06, let users maintain the tracks in their playlists from
+the current track or a browsing result. Reuse `playlist_add` and
+`playlist_remove`. Use the occurrence ID from the playlist response.
+
+### Acceptance Criteria
+
+- [ ] Add a track from playback or browsing to an owned playlist and
+  verify it appears when the playlist view refreshes.
+- [ ] Given two occurrences of the same track, remove the one the user
+  selected by passing its `videoId` and `setVideoId`. The other remains.
+- [ ] When a reply is lost after a mutation, reload the playlist before
+  allowing another attempt. Cover this and duplicate occurrences in tests.
+- [ ] Verify that play, enqueue, and like/unlike still work in the affected
+  views.
+
+### Out of Scope
+
+Playlist track reordering, bulk editing, and additional rating controls.
+
+### Verification Results
+
+<!-- Record executed checks and unresolved limitations. -->
+
+## PR 08 — Playback Preferences
+
+Branch `feature-playback-preferences` from `main`.
+
+PR title — `feat: configure playback preferences from QuickMusic`
+
+### Motivation and Scope
+
+After feature 02, use `config_get` and `config_update` to expose autoplay,
+YouTube Music history sync, and MPRIS. Apply the existing restart contract
+through the managed backend lifecycle.
+
+### Acceptance Criteria
+
+- [ ] The screen loads existing values. Changes survive a relaunch and the
+  app shows a save error if the backend rejects them.
+- [ ] After saving, the app can restart the bundled process it owns and
+  reconnect to it. Verify the active settings after restart. For an external
+  backend, show that changes take effect the next time it starts.
+- [ ] Verify autoplay at queue end, history sync disabled on an authorized
+  test account, and MPRIS disabled in a test desktop session. Cover save
+  failures and restart handling with regression tests.
+
+### Out of Scope
+
+Cache controls, runtime updates to the backend settings protocol, and
+settings for optional integrations.
+
+### Verification Results
+
+<!-- Record executed checks and unresolved limitations. -->
+
+## PR 09 — Cache Management
+
+Branch `feature-cache-management` from `main`.
+
+PR title — `feat: expose audio cache controls in settings`
+
+### Motivation and Scope
+
+After feature 08, reuse its settings and restart behavior for cache
+enablement. Use `cache_status` for usage and `cache_clear` for a confirmed
+clear.
+
+### Acceptance Criteria
+
+- [ ] Display usage from the backend and persist the enabled setting.
+  Apply changes through the preferences flow.
+- [ ] Confirm before clearing cached audio. Cancelling preserves the cache.
+  On success the UI refreshes usage and preserves session and settings.
+- [ ] Cover cancellation, a failed clear, and usage refresh after success.
+
+### Out of Scope
+
+Offline playback and per-track cache controls.
+
+### Verification Results
+
+<!-- Record executed checks and unresolved limitations. -->
+
+## PR 11 — Discovery UI
+
+Branch `feature-discovery-ui` from `main`.
+
+PR title — `feat: browse recommendations and start track radio`
+
+### Motivation and Scope
+
+After feature 04 and
+[Muse Backend PR 10](https://github.com/Caetanoag/muse-backend/blob/main/PRS.md#pr-10--discovery-ipc),
+add a personalized home page and a track radio action. Reuse collection
+navigation and existing queue and playback operations.
+
+### Acceptance Criteria
+
+- [ ] Display recommendations for the signed-in account. Supported
+  items can be opened or played, including mixes returned as supported
+  collections.
+- [ ] Show loading, empty, and failure states while keeping search and
+  library accessible.
+- [ ] Start radio based on a selected track. A failed or empty lookup
+  preserves the current queue and playback. Cover both outcomes and a
+  successful start with test IPC replies.
+- [ ] Verify home recommendations and track radio against the packaged
+  backend using an authorized test account.
+
+### Out of Scope
+
+Dedicated mix generation, playlist radio, charts, and changes to autoplay.
+
+### Verification Results
+
+<!-- Record executed checks and unresolved limitations. -->
