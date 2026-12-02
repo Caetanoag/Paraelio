@@ -44,8 +44,8 @@ Item {
                 width: parent.width * 0.79
                 height: width
                 radius: width / 2
-                color: "#34000000"
-                border.color: "#1effffff"
+                color: Theme.color("surface", "#34000000")
+                border.color: Theme.color("foreground", "#1effffff")
             }
 
             Repeater {
@@ -61,7 +61,7 @@ Item {
                     x: coverStage.width / 2 + Math.cos(angle) * (gap + height / 2) - width / 2
                     y: coverStage.height / 2 + Math.sin(angle) * (gap + height / 2) - height / 2
                     rotation: index * 360 / 64
-                    color: index / 64 < coverStage.progress ? Qt.lighter(stage.accent, 1.45) : stage.accent
+                    color: index / 64 < coverStage.progress ? Theme.color("foreground", Qt.lighter(stage.accent, 1.45)) : stage.accent
                     opacity: index / 64 < coverStage.progress ? 1 : (index % 4 === 0 ? 0.64 : 0.40)
                 }
             }
@@ -83,7 +83,7 @@ Item {
                 height: width
                 radius: width / 2
                 color: "transparent"
-                border.color: "#36ffffff"
+                border.color: Theme.color("foreground", "#36ffffff")
                 border.width: 1
             }
 
@@ -102,7 +102,7 @@ Item {
             Layout.topMargin: 5
             text: stage.hasTrack ? (stage.player.track.title || qsTr("Faixa sem título"))
                                  : qsTr("Nenhuma faixa tocando")
-            color: "#f7f7ff"
+            color: Theme.color("foreground", "#f7f7ff")
             font.pixelSize: stage.height > 520 ? 34 : 27
             font.weight: Font.DemiBold
             horizontalAlignment: Text.AlignHCenter
@@ -116,7 +116,7 @@ Item {
             text: stage.hasTrack ? (stage.player.track.subtitle || "")
                 : stage.player.connected ? qsTr("Busque uma música para começar")
                 : qsTr("Aguardando o muse-backend")
-            color: "#bec5d7"
+            color: Theme.color("muted", "#bec5d7")
             font.pixelSize: stage.height > 520 ? 17 : 15
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
@@ -134,7 +134,7 @@ Item {
             Text {
                 Layout.minimumWidth: 38
                 text: stage.timeText(seeker.value)
-                color: "#b9c0d3"
+                color: Theme.color("muted", "#b9c0d3")
                 horizontalAlignment: Text.AlignRight
                 font.pixelSize: 12
             }
@@ -172,13 +172,13 @@ Item {
                     width: seeker.availableWidth
                     height: 4
                     radius: 2
-                    color: "#35ffffff"
+                    color: Theme.color("foreground", "#35ffffff")
 
                     Rectangle {
                         width: seeker.visualPosition * parent.width
                         height: parent.height
                         radius: parent.radius
-                        color: Qt.lighter(stage.accent, 1.36)
+                        color: (Theme.active ? stage.accent : Qt.lighter(stage.accent, 1.36))
                     }
                 }
                 handle: Rectangle {
@@ -187,7 +187,7 @@ Item {
                     width: 11
                     height: 11
                     radius: width / 2
-                    color: seeker.enabled ? "#f4f5ff" : "#81889d"
+                    color: seeker.enabled ? Theme.color("foreground", "#f4f5ff") : Theme.color("muted", "#81889d")
                     border.color: stage.accent
                     border.width: seeker.visualFocus ? 2 : 0
                 }
@@ -196,7 +196,7 @@ Item {
             Text {
                 Layout.minimumWidth: 38
                 text: stage.timeText(stage.player.duration)
-                color: "#b9c0d3"
+                color: Theme.color("muted", "#b9c0d3")
                 font.pixelSize: 12
             }
         }
@@ -208,8 +208,8 @@ Item {
             Layout.preferredWidth: controlsRow.implicitWidth + 32
             Layout.preferredHeight: controlsRow.implicitHeight + 16
             radius: height / 2
-            color: "#b20b0b14"
-            border.color: "#2bffffff"
+            color: Theme.color("surface", "#b20b0b14")
+            border.color: Theme.color("foreground", "#2bffffff")
 
             RowLayout {
                 id: controlsRow
@@ -326,7 +326,7 @@ Item {
                 Layout.rightMargin: 5
                 Layout.preferredWidth: 1
                 Layout.preferredHeight: 22
-                color: "#26ffffff"
+                color: Theme.color("foreground", "#26ffffff")
             }
 
             ActionButton {
@@ -377,13 +377,13 @@ Item {
                     width: volume.availableWidth
                     height: 4
                     radius: 2
-                    color: "#35ffffff"
+                    color: Theme.color("foreground", "#35ffffff")
 
                     Rectangle {
                         width: volume.visualPosition * parent.width
                         height: parent.height
                         radius: parent.radius
-                        color: Qt.lighter(stage.accent, 1.36)
+                        color: (Theme.active ? stage.accent : Qt.lighter(stage.accent, 1.36))
                     }
                 }
                 handle: Rectangle {
@@ -392,7 +392,7 @@ Item {
                     width: 10
                     height: 10
                     radius: width / 2
-                    color: "#e7ebf9"
+                    color: Theme.color("foreground", "#e7ebf9")
                     border.color: stage.accent
                     border.width: volume.visualFocus ? 2 : 0
                 }
