@@ -185,15 +185,15 @@ without running backend commands or editing configuration files.
 | Owner | QuickMusic |
 | Branch | `feature-pywal-theme` |
 | Dependencies | 08 |
-| Implementation | Planned |
+| Implementation | Implemented |
 | Merge | Pending |
 
-- [ ] Add an optional appearance preference that applies colors from the
+- [x] Add an optional appearance preference that applies colors from the
   pywal-generated `colors.json` palette across the interface.
-- [ ] Keep the current appearance when the option is disabled or the generated
+- [x] Keep the current appearance when the option is disabled or the generated
   palette is missing or invalid, without requiring pywal to be installed or
   running.
-- [ ] Document the palette lookup and verify enabled, disabled, missing, and
+- [x] Document the palette lookup and verify enabled, disabled, missing, and
   invalid palette behavior.
 
 ## Completion Criteria
