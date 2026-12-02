@@ -83,6 +83,7 @@ if(BUILD_TESTING)
         tests/DiscoveryTest.cpp
         src/AccountController.cpp
         src/PlaylistController.cpp
+        src/PreferencesController.cpp
         src/PlayerController.cpp
         src/SocketClient.cpp
         src/Artwork.cpp
@@ -97,6 +98,7 @@ if(BUILD_TESTING)
         tests/RuntimeRecoveryTest.cpp
         src/AccountController.cpp
         src/PlaylistController.cpp
+        src/PreferencesController.cpp
         src/PlayerController.cpp
         src/SocketClient.cpp
         src/Artwork.cpp

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <signal.h>
+#include <unistd.h>
 #include <utility>
 
 namespace {
@@ -153,6 +154,9 @@ PlayerController::PlayerController(const QString &socketPath, const QString &bac
       m_playlists([this](const QString &command, const QJsonObject &args, SocketClient::Callback callback) {
           m_client.request(command, args, std::move(callback));
       }),
+      m_preferences([this](const QString &command, const QJsonObject &args, SocketClient::Callback callback) {
+          m_client.request(command, args, std::move(callback));
+      }, [this] { return restartManagedBackend(); }),
       m_artwork(), m_backendPath(backendPath)
 {
     connect(&m_account, &AccountController::changed, this, &PlayerController::accountChanged);
@@ -175,6 +179,9 @@ PlayerController::PlayerController(const QString &socketPath, const QString &bac
     connect(&m_retry, &QTimer::timeout, this, &PlayerController::poll);
     m_backendStartup.setSingleShot(true);
     connect(&m_backendStartup, &QTimer::timeout, this, &PlayerController::killBackend);
+    m_backendStop.setSingleShot(true);
+    m_backendStop.setTimerType(Qt::PreciseTimer);
+    connect(&m_backendStop, &QTimer::timeout, this, &PlayerController::killBackend);
     connect(&m_artwork, &Artwork::changed, this, &PlayerController::artworkChanged);
 
     // The one-file backend runs under a bootloader. Isolate both processes for forced shutdown.
@@ -196,9 +203,14 @@ PlayerController::PlayerController(const QString &socketPath, const QString &bac
     });
     connect(&m_backend, &QProcess::finished, this, [this] {
         m_backendStartup.stop();
+        m_backendStop.stop();
+        const bool restart = std::exchange(m_restartingBackend, false);
         if (m_shuttingDown)
             emit shutdownFinished();
-        else if (!m_retryRequired)
+        else if (restart) {
+            m_retry.stop();
+            poll();
+        } else if (!m_retryRequired)
             reconnect(tr("O muse-backend incluído foi encerrado. Reconectando…"));
     });
 }
@@ -236,9 +248,27 @@ void PlayerController::shutdown()
         return;
     }
 
+    stopManagedBackend();
+}
+
+void PlayerController::stopManagedBackend()
+{
+    m_backendStop.start(10000);
     if (m_backend.state() == QProcess::Running)
         m_backend.terminate();
-    QTimer::singleShot(10000, Qt::PreciseTimer, this, &PlayerController::killBackend);
+}
+
+bool PlayerController::restartManagedBackend()
+{
+    if (!m_connected || !m_managedConnection || m_shuttingDown || m_busy
+        || m_backend.state() != QProcess::Running)
+        return false;
+    m_restartingBackend = true;
+    m_backendStarts = 0;
+    m_backoffMs = InitialBackoff;
+    reconnect(tr("Reiniciando o muse-backend incluído…"));
+    stopManagedBackend();
+    return true;
 }
 
 void PlayerController::killBackend()
@@ -259,7 +289,7 @@ void PlayerController::incompatibleBackend()
 
 void PlayerController::poll()
 {
-    if (m_shuttingDown || m_retryRequired || m_polling || m_snapshots || m_retry.isActive())
+    if (m_shuttingDown || m_restartingBackend || m_retryRequired || m_polling || m_snapshots || m_retry.isActive())
         return;
     m_polling = true;
     const bool initial = m_instance.isEmpty();
@@ -295,7 +325,11 @@ void PlayerController::poll()
             incompatibleBackend();
             return;
         }
-        if (m_backend.state() == QProcess::NotRunning)
+        // PyInstaller may serve from a child of the process started by Qt.
+        const auto peerGroup = reply.peerPid > 0 ? ::getpgid(static_cast<pid_t>(reply.peerPid)) : -1;
+        const auto ownedGroup = m_backend.processId();
+        m_managedConnection = peerGroup > 0 && peerGroup == ownedGroup;
+        if (m_backend.state() == QProcess::NotRunning || (peerGroup > 0 && !m_managedConnection))
             m_externalBackend = true;
 
         const bool newInstance = instance != m_instance;
@@ -306,6 +340,8 @@ void PlayerController::poll()
             }
             clearQueueSnapshot();
         }
+        if (m_connected)
+            m_preferences.setConnection(true, m_managedConnection, m_instance);
         if (newInstance || revision != m_revision) {
             m_instance = instance;
             m_revision = revision;
@@ -375,6 +411,7 @@ void PlayerController::snapshotReady()
         m_connected = true;
         m_connectedSince.start();
         m_backendStartup.stop();
+        m_preferences.setConnection(true, m_managedConnection, m_instance);
         m_connectionError.clear();
         m_backoffMs = InitialBackoff;
         emit connectionChanged();
@@ -399,6 +436,10 @@ void PlayerController::reconnect(const QString &error, bool retryRequired)
     ++m_epoch;
     m_retry.stop();
     m_polling = m_connected = false;
+    m_managedConnection = false;
+    m_preferences.setConnection(false);
+    if (retryRequired)
+        m_preferences.restartFailed();
     m_instance.clear();
     m_revision = -1;
     m_snapshots = 0;
