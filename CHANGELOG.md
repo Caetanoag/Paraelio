@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.0]
 
 ### Added
 
@@ -26,6 +26,15 @@
   Use `--check` to verify the installed executables and backend license.
 - Playback preferences for autoplay, YouTube Music history sync, and MPRIS,
   with an in-app restart for the bundled backend started by QuickMusic.
+- Browser sign-in, account selection, reauthentication, and sign-out from
+  the app.
+- Private playlist creation, renaming, and deletion, plus track addition and
+  removal with support for duplicate occurrences.
+- Per-user Linux application-menu installation from the release archive.
+- Audio cache usage, enablement, and confirmed clearing from Preferences.
+- Optional pywal appearance with the existing artwork-derived theme as
+  the default and fallback.
+- GPLv3 license and artwork credits included in the Linux package.
 
 ### Changed
 
