@@ -47,6 +47,7 @@ qt_add_qml_module(quickmusic
 
 include(GNUInstallDirs)
 install(TARGETS quickmusic RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/quickmusic)
 
 if(NOT MUSE_BACKEND_DIR STREQUAL "")
     set(backend_executable "${MUSE_BACKEND_DIR}/dist/muse-backend")
