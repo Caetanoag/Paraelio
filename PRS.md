@@ -303,11 +303,15 @@ After feature 02, use `config_get` and `config_update` to expose autoplay,
 YouTube Music history sync, and MPRIS. Apply the existing restart contract
 through the managed backend lifecycle.
 
+The Preferences dialog sends only the settings the user changed. Saving
+keeps the current playback session running. A separate restart action
+reconnects to the bundled backend and reads the saved settings back.
+
 ### Acceptance Criteria
 
-- [ ] The screen loads existing values. Changes survive a relaunch and the
+- [x] The screen loads existing values. Changes survive a relaunch and the
   app shows a save error if the backend rejects them.
-- [ ] After saving, the app can restart the bundled process it owns and
+- [x] After saving, the app can restart the bundled process it owns and
   reconnect to it. Verify the active settings after restart. For an external
   backend, show that changes take effect the next time it starts.
 - [ ] Verify autoplay at queue end, history sync disabled on an authorized
@@ -322,7 +326,23 @@ PR 12.
 
 ### Verification Results
 
-<!-- Record executed checks and unresolved limitations. -->
+- The Release build, QML lint, offscreen startup, and seven Python tests passed.
+- All five CTest targets passed. The preferences tests cover save rejection,
+  a lost save reply, and the dialog's retry and restart actions. The socket
+  tests verify persisted values after a managed process restart and keep an
+  independent service running.
+- Six Muse Backend autoplay tests passed with simulated radio results.
+- In an isolated D-Bus session with the real backend, `playerctl` saw MPRIS
+  before the configuration change and no longer listed it after restart.
+  IPC readback also returned the saved autoplay and history-sync values.
+- History sync still needs a live check. With an authorized YouTube Music
+  test account, disable history sync, apply the preferences, and play a
+  track through. Confirm it appears in local history and does not appear in
+  the account's YouTube Music history.
+
+### Screenshot
+
+![Playback preferences after saving, with the restart action available](https://raw.githubusercontent.com/Caetanoag/quickmusic/ed0f0d78fdb573b9f6ef658e938cd2861ec7b4e4/docs/images/playback-preferences.png)
 
 ## PR 09 — Cache Management
 
