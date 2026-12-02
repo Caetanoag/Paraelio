@@ -281,3 +281,13 @@ and reconnect. Restarting can interrupt playback.
 
 If you run the backend separately, the saved settings take effect the next
 time that service starts.
+
+In **Preferências**, use **Usar cache de áudio** to enable or disable caching.
+Save and apply the change through the same restart flow. Previously cached
+audio stays on disk until the backend evicts it or you clear it.
+
+The cache usage shown is the disk space occupied by cached audio. Choose
+**Atualizar uso** to check it again. To delete cached audio, choose
+**Limpar cache** and then **Confirmar limpeza**. Cancelling keeps the files.
+After an attempt, QuickMusic refreshes usage. Sign-in, the playback session,
+and saved preferences are preserved.
