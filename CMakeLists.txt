@@ -26,6 +26,7 @@ qt_add_qml_module(quickmusic
         src/PlayerController.cpp src/PlayerController.h
         src/AccountController.cpp src/AccountController.h
         src/PlaylistController.cpp src/PlaylistController.h
+        src/PreferencesController.cpp src/PreferencesController.h
     QML_FILES
         qml/Main.qml
         qml/Stage.qml
@@ -33,6 +34,7 @@ qt_add_qml_module(quickmusic
         qml/QueuePanel.qml
         qml/ActionButton.qml
         qml/AccountDialog.qml
+        qml/PreferencesDialog.qml
         qml/PlaylistDialog.qml
         qml/PlaylistPicker.qml
         qml/TrackRow.qml
@@ -82,6 +84,7 @@ if(BUILD_TESTING)
         tests/DiscoveryTest.cpp
         src/AccountController.cpp
         src/PlaylistController.cpp
+        src/PreferencesController.cpp
         src/PlayerController.cpp
         src/SocketClient.cpp
         src/Artwork.cpp
@@ -96,6 +99,7 @@ if(BUILD_TESTING)
         tests/RuntimeRecoveryTest.cpp
         src/AccountController.cpp
         src/PlaylistController.cpp
+        src/PreferencesController.cpp
         src/PlayerController.cpp
         src/SocketClient.cpp
         src/Artwork.cpp
@@ -133,4 +137,17 @@ if(BUILD_TESTING)
     target_link_libraries(playlist_test PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Test)
     add_test(NAME playlist COMMAND playlist_test)
     set_tests_properties(playlist PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+
+    qt_add_executable(preferences_test tests/PreferencesTest.cpp)
+    qt_add_qml_module(preferences_test
+        URI PreferencesTestUi
+        OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/PreferencesTestUi"
+        SOURCES src/PreferencesController.cpp src/PreferencesController.h
+        QML_FILES qml/PreferencesDialog.qml qml/ActionButton.qml qml/Glyph.qml tests/PreferencesDialogWindow.qml
+    )
+    target_compile_features(preferences_test PRIVATE cxx_std_17)
+    target_include_directories(preferences_test PRIVATE src)
+    target_link_libraries(preferences_test PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Test)
+    add_test(NAME preferences COMMAND preferences_test)
+    set_tests_properties(preferences PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 endif()

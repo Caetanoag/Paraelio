@@ -24,6 +24,8 @@
   revisions, and includes a SHA-256 checksum.
 - Shell, Python, and C++ installers for per-user and system-wide installations.
   Use `--check` to verify the installed executables and backend license.
+- Playback preferences for autoplay, YouTube Music history sync, and MPRIS,
+  with an in-app restart for the bundled backend started by QuickMusic.
 
 ### Changed
 

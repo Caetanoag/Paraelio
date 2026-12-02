@@ -128,11 +128,11 @@ without running backend commands or editing configuration files.
 | Owner | QuickMusic |
 | Branch | `feature-playback-preferences` |
 | Dependencies | 02 |
-| Implementation | Planned |
+| Implementation | Implemented (live history verification pending) |
 | Merge | Pending |
 
-- [ ] Save autoplay, YouTube Music history sync, and MPRIS preferences.
-- [ ] Apply changes by restarting the managed backend from the app. Show
+- [x] Save autoplay, YouTube Music history sync, and MPRIS preferences.
+- [x] Apply changes by restarting the managed backend from the app. Show
   when settings for an external service will take effect.
 
 ### 09 — Cache Management

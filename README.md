@@ -64,9 +64,9 @@ cmake --build build
 
 Use this build with a separately running `muse-backend` service.
 
-Build with Qt Test to check account handling, playlists, discovery, and recovery
-against simulated backend replies. Discovery and recovery tests require a
-local Unix socket.
+Build with Qt Test to check account handling, playlists, discovery, playback
+preferences, and recovery against simulated backend replies. Discovery and
+recovery tests require a local Unix socket.
 
 ```sh
 cmake -S . -B build/tests -DBUILD_TESTING=ON
@@ -261,3 +261,14 @@ that appear more than once, the action removes only the selected occurrence.
 QuickMusic reloads the affected playlist before enabling another change. If
 the server did not confirm the operation, check the playlist before repeating
 it. Choose **Atualizar playlist** if the reload did not finish.
+
+## Playback preferences
+
+Open **Preferências** to configure autoplay at the end of the queue,
+listening-history sync with YouTube Music, and MPRIS media controls. Choose
+**Salvar** to save the settings for the next backend startup. When QuickMusic
+started the bundled backend, choose **Reiniciar e aplicar** to restart it
+and reconnect. Restarting can interrupt playback.
+
+If you run the backend separately, the saved settings take effect the next
+time that service starts.

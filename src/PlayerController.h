@@ -3,6 +3,7 @@
 #include "AccountController.h"
 #include "Artwork.h"
 #include "PlaylistController.h"
+#include "PreferencesController.h"
 #include "SocketClient.h"
 
 #include <QElapsedTimer>
@@ -40,6 +41,7 @@ class PlayerController final : public QObject
     Q_PROPERTY(bool accountMissing READ accountMissing NOTIFY accountChanged FINAL)
     Q_PROPERTY(AccountController *account READ account CONSTANT FINAL)
     Q_PROPERTY(PlaylistController *playlists READ playlists CONSTANT FINAL)
+    Q_PROPERTY(PreferencesController *preferences READ preferences CONSTANT FINAL)
 
     Q_PROPERTY(QString section READ section NOTIFY browserChanged FINAL)
     Q_PROPERTY(QString category READ category NOTIFY browserChanged FINAL)
@@ -77,6 +79,7 @@ public:
     bool accountMissing() const { return m_account.status() == AccountController::SignedOut; }
     AccountController *account() { return &m_account; }
     PlaylistController *playlists() { return &m_playlists; }
+    PreferencesController *preferences() { return &m_preferences; }
 
     QString section() const { return m_section; }
     QString category() const { return m_category; }
@@ -135,6 +138,8 @@ private:
     static constexpr int InitialBackoff = 400;
 
     void killBackend();
+    void stopManagedBackend();
+    bool restartManagedBackend();
     void incompatibleBackend();
     void poll();
     void refreshSnapshots(bool queue);
@@ -159,11 +164,13 @@ private:
     SocketClient m_client;
     AccountController m_account;
     PlaylistController m_playlists;
+    PreferencesController m_preferences;
     Artwork m_artwork;
     QProcess m_backend;
     QString m_backendPath;
     QTimer m_retry;
     QTimer m_backendStartup;
+    QTimer m_backendStop;
     QElapsedTimer m_connectedSince;
     QString m_instance;
     qint64 m_revision = -1;
@@ -173,6 +180,8 @@ private:
     bool m_started = false;
     bool m_shuttingDown = false;
     bool m_connected = false;
+    bool m_managedConnection = false;
+    bool m_restartingBackend = false;
     bool m_externalBackend = false;
     bool m_retryRequired = false;
     bool m_polling = false;

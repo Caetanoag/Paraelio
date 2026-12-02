@@ -384,8 +384,19 @@ ApplicationWindow {
             }
 
             ActionButton {
-                id: refreshPlaylist
+                id: preferencesButton
                 anchors.right: accountButton.left
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                visible: window.player.connected
+                text: qsTr("Preferências")
+                showLabel: true
+                onClicked: preferencesDialog.open()
+            }
+
+            ActionButton {
+                id: refreshPlaylist
+                anchors.right: preferencesButton.left
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
                 visible: window.player.connected && window.player.playlists.trackOperation
@@ -403,7 +414,7 @@ ApplicationWindow {
                 anchors.leftMargin: window.width < 700 ? 17 : 28
                 anchors.right: retryBackend.visible ? retryBackend.left
                     : refreshPlaylist.visible ? refreshPlaylist.left
-                    : accountButton.visible ? accountButton.left : parent.right
+                    : preferencesButton.visible ? preferencesButton.left : parent.right
                 anchors.rightMargin: retryBackend.visible || accountButton.visible ? 12 : anchors.leftMargin
                 text: !window.player.connected ? (window.player.connectionError || qsTr("Conectando ao backend…"))
                     : window.player.playbackError ? window.player.playbackError
@@ -457,6 +468,14 @@ ApplicationWindow {
         anchors.centerIn: Overlay.overlay
         width: Math.min(500, window.width - 32)
         account: window.player.account
+        accent: window.accent
+    }
+
+    PreferencesDialog {
+        id: preferencesDialog
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(500, window.width - 32)
+        preferences: window.player.preferences
         accent: window.accent
     }
 

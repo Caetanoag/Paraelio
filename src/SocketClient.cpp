@@ -4,6 +4,7 @@
 #include <QJsonDocument>
 #include <QLocalSocket>
 #include <QTimer>
+#include <sys/socket.h>
 #include <utility>
 
 namespace {
@@ -14,7 +15,7 @@ class Request final : public QObject
 {
 public:
     Request(const QString &path, QByteArray payload, SocketClient::Callback callback,
-            int timeoutMs, QObject *parent)
+            int timeoutMs, bool identifyPeer, QObject *parent)
         : QObject(parent), m_callback(std::move(callback))
     {
         using Reply = SocketClient::Reply;
@@ -24,7 +25,13 @@ public:
         });
         m_socket.setReadBufferSize(MaxResponse + 1);
         connect(&m_socket, &QLocalSocket::connected, this,
-                [this, payload = std::move(payload)] {
+                [this, payload = std::move(payload), identifyPeer] {
+            if (identifyPeer) {
+                struct ucred peer{};
+                socklen_t size = sizeof(peer);
+                if (::getsockopt(m_socket.socketDescriptor(), SOL_SOCKET, SO_PEERCRED, &peer, &size) == 0)
+                    m_peerPid = peer.pid;
+            }
             if (m_socket.write(payload) != payload.size())
                 finish({Reply::Transport, {}, m_socket.errorString()});
         });
@@ -96,12 +103,14 @@ private:
         m_timer.stop();
         m_socket.abort();
         deleteLater();
+        reply.peerPid = m_peerPid;
         callback(std::move(reply));
     }
 
     QLocalSocket m_socket;
     QTimer m_timer;
     QByteArray m_response;
+    qint64 m_peerPid = 0;
     SocketClient::Callback m_callback;
 };
 }
@@ -123,7 +132,7 @@ void SocketClient::request(const QString &command, const QJsonObject &args,
         });
         return;
     }
-    new Request(m_socketPath, std::move(payload), std::move(callback), timeoutMs, this);
+    new Request(m_socketPath, std::move(payload), std::move(callback), timeoutMs, command == "events", this);
 }
 
 QString SocketClient::defaultPath()
