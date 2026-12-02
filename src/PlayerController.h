@@ -1,5 +1,6 @@
 #pragma once
 
+#include "AccountController.h"
 #include "Artwork.h"
 #include "SocketClient.h"
 
@@ -36,6 +37,7 @@ class PlayerController final : public QObject
     Q_PROPERTY(int currentIndex READ currentIndex NOTIFY queueChanged FINAL)
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged FINAL)
     Q_PROPERTY(bool accountMissing READ accountMissing NOTIFY accountChanged FINAL)
+    Q_PROPERTY(AccountController *account READ account CONSTANT FINAL)
 
     Q_PROPERTY(QString section READ section NOTIFY browserChanged FINAL)
     Q_PROPERTY(QString category READ category NOTIFY browserChanged FINAL)
@@ -70,7 +72,8 @@ public:
     QVariantList queue() const { return m_queue; }
     int currentIndex() const { return m_currentIndex; }
     bool busy() const { return m_busy; }
-    bool accountMissing() const { return m_accountMissing; }
+    bool accountMissing() const { return m_account.status() == AccountController::SignedOut; }
+    AccountController *account() { return &m_account; }
 
     QString section() const { return m_section; }
     QString category() const { return m_category; }
@@ -135,7 +138,7 @@ private:
     void reconnect(const QString &error, bool retryRequired = false);
     void applyStatus(const QJsonObject &status);
     bool applyQueue(const QJsonObject &queue);
-    void readAccount();
+    void reloadAccountViews();
     void submit(const QString &command, const QJsonObject &args = {}, const QString &success = {});
     void enqueueTracks(const QJsonArray &tracks, bool play);
     void submitBatch(qsizetype index, bool play);
@@ -148,6 +151,7 @@ private:
     bool validQueueEntry(qint64 entryId, const QString &instance) const;
 
     SocketClient m_client;
+    AccountController m_account;
     Artwork m_artwork;
     QProcess m_backend;
     QString m_backendPath;
@@ -170,7 +174,6 @@ private:
     bool m_forceQueue = false;
     bool m_queueVisible = false;
     bool m_busy = false;
-    bool m_accountMissing = false;
     QString m_connectionError;
     QJsonObject m_status;
     QVariantMap m_track;

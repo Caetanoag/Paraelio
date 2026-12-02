@@ -144,8 +144,14 @@ QStringList categories(const QString &section)
 }
 
 PlayerController::PlayerController(const QString &socketPath, const QString &backendPath, QObject *parent)
-    : QObject(parent), m_client(socketPath), m_artwork(), m_backendPath(backendPath)
+    : QObject(parent), m_client(socketPath),
+      m_account([this](const QString &command, const QJsonObject &args, SocketClient::Callback callback) {
+          m_client.request(command, args, std::move(callback));
+      }),
+      m_artwork(), m_backendPath(backendPath)
 {
+    connect(&m_account, &AccountController::changed, this, &PlayerController::accountChanged);
+    connect(&m_account, &AccountController::sessionChanged, this, &PlayerController::reloadAccountViews);
     m_retry.setSingleShot(true);
     connect(&m_retry, &QTimer::timeout, this, &PlayerController::poll);
     m_backendStartup.setSingleShot(true);
@@ -353,7 +359,7 @@ void PlayerController::snapshotReady()
         m_connectionError.clear();
         m_backoffMs = InitialBackoff;
         emit connectionChanged();
-        readAccount();
+        m_account.setConnected(true);
         if (m_section != "now")
             refreshBrowser();
     }
@@ -391,10 +397,7 @@ void PlayerController::reconnect(const QString &error, bool retryRequired)
         m_browserError.clear();
         emit browserChanged();
     }
-    if (m_accountMissing) {
-        m_accountMissing = false;
-        emit accountChanged();
-    }
+    m_account.setConnected(false);
     emit connectionChanged();
     if (!m_retryRequired) {
         m_retry.start(m_backoffMs);
@@ -457,17 +460,17 @@ bool PlayerController::applyQueue(const QJsonObject &queue)
     return true;
 }
 
-void PlayerController::readAccount()
+void PlayerController::reloadAccountViews()
 {
-    m_client.request("auth_status", {}, [this, epoch = m_epoch](const SocketClient::Reply &reply) {
-        if (epoch != m_epoch || !reply || !reply.data.toObject().value("configured").isBool())
-            return;
-        const bool missing = !reply.data.toObject().value("configured").toBool();
-        if (m_accountMissing != missing) {
-            m_accountMissing = missing;
-            emit accountChanged();
-        }
-    }, SnapshotTimeout);
+    ++m_browseRequest;
+    clearCollection();
+    m_items.clear();
+    m_loading = m_hasMore = false;
+    m_browserError.clear();
+    if (m_connected && (m_account.configured() || m_section == "history"))
+        fetchBrowser();
+    else
+        emit browserChanged();
 }
 
 void PlayerController::setBusy(bool busy)
@@ -630,7 +633,7 @@ void PlayerController::openSection(const QString &section)
     clearCollection();
     fetchBrowser();
     if (section == "library" && m_connected)
-        readAccount();
+        m_account.refresh();
 }
 
 void PlayerController::setCategory(const QString &category)
@@ -669,8 +672,7 @@ void PlayerController::refreshBrowser()
         openCollection(m_collectionType, m_collectionId);
     else
         fetchBrowser();
-    if (m_connected)
-        readAccount();
+    m_account.refresh();
 }
 
 void PlayerController::fetchBrowser()
