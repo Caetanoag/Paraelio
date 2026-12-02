@@ -261,6 +261,7 @@ ApplicationWindow {
                 anchors.fill: parent
                 visible: window.onStage
                 onQueueRequested: queue.open()
+                onAddTrackToPlaylist: (videoId, title) => playlistPicker.openTrack(videoId, title)
             }
 
             BrowserPanel {
@@ -271,6 +272,7 @@ ApplicationWindow {
                 width: Math.min(820, parent.width - 38)
                 height: parent.height - 12
                 visible: !window.onStage
+                onAddTrackToPlaylist: (videoId, title) => playlistPicker.openTrack(videoId, title)
             }
         }
 
@@ -381,18 +383,33 @@ ApplicationWindow {
                 onClicked: window.openAccount()
             }
 
+            ActionButton {
+                id: refreshPlaylist
+                anchors.right: accountButton.left
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                visible: window.player.connected && window.player.playlists.trackOperation
+                    && window.player.playlists.needsRefresh
+                enabled: window.player.account.configured
+                text: qsTr("Atualizar playlist")
+                showLabel: true
+                onClicked: window.player.playlists.refresh()
+            }
+
             Text {
                 id: serviceStatus
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.left: parent.left
                 anchors.leftMargin: window.width < 700 ? 17 : 28
                 anchors.right: retryBackend.visible ? retryBackend.left
+                    : refreshPlaylist.visible ? refreshPlaylist.left
                     : accountButton.visible ? accountButton.left : parent.right
                 anchors.rightMargin: retryBackend.visible || accountButton.visible ? 12 : anchors.leftMargin
                 text: !window.player.connected ? (window.player.connectionError || qsTr("Conectando ao backend…"))
                     : window.player.playbackError ? window.player.playbackError
                     : window.player.accountMissing ? qsTr("Entre no YouTube Music para acessar sua biblioteca")
                     : window.player.account.status === AccountController.Expired ? qsTr("Sessão expirada · entre novamente em Conta")
+                    : window.player.playlists.trackOperation ? window.player.playlists.message
                     : ""
                 color: window.player.playbackError ? "#ffc0c7" : "#aeb6cc"
                 font.pixelSize: 13
@@ -441,6 +458,19 @@ ApplicationWindow {
         width: Math.min(500, window.width - 32)
         account: window.player.account
         accent: window.accent
+    }
+
+    PlaylistPicker {
+        id: playlistPicker
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(500, window.width - 32)
+        accent: window.accent
+        playlists: window.player.playlists
+    }
+
+    Connections {
+        target: window.player.account
+        function onSessionChanged(): void { playlistPicker.close() }
     }
 
     Overlay.modal: Rectangle { color: "#95070910" }

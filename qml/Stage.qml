@@ -9,6 +9,7 @@ Item {
     required property PlayerController player
     required property color accent
     signal queueRequested()
+    signal addTrackToPlaylist(string videoId, string title)
     readonly property bool hasTrack: !!player.track.videoId
     readonly property bool canControl: player.connected && !player.busy
     readonly property bool canPlay: canControl && (hasTrack || player.queueLength > 0)
@@ -294,6 +295,14 @@ Item {
                 accent: stage.accent
                 enabled: stage.canControl && stage.hasTrack
                 onClicked: stage.player.rate(selected ? "unlike" : "like")
+            }
+
+            ActionButton {
+                diameter: 34
+                symbol: "queue"
+                text: qsTr("Adicionar à playlist…")
+                enabled: stage.hasTrack && stage.player.playlists.canEdit
+                onClicked: stage.addTrackToPlaylist(stage.player.track.videoId, stage.player.track.title)
             }
 
             ActionButton {

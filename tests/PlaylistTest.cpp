@@ -185,6 +185,79 @@ private slots:
         QCOMPARE(backend.requests.first().command, QString("playlist_delete"));
         QCOMPARE(backend.requests.first().args, (QJsonObject{{"playlist_id", "PLtest"}}));
     }
+
+    void onlyOffersOwnedDestinationsAndConfirmsAddedTrack()
+    {
+        TestBackend backend;
+        QSignalSpy refreshed(&backend.playlists, &PlaylistController::playlistRefreshed);
+        backend.playlists.loadDestinations();
+        QCOMPARE(backend.requests.first().command, QString("library_playlists"));
+        QVERIFY(backend.requests.first().args.value("limit").isNull());
+        const QJsonArray playlists{QJsonObject{{"playlistId", "PLsaved"}, {"owned", false}},
+            QJsonObject{{"playlistId", "PLtest"}, {"title", "My playlist"}, {"owned", true}}};
+        backend.reply(playlists);
+        QCOMPARE(backend.playlists.destinations().size(), 1);
+        QVERIFY(!backend.playlists.addTrack("PLsaved", "song"));
+        QVERIFY(backend.playlists.addTrack("PLtest", "song"));
+        QCOMPARE(backend.requests.first().command, QString("playlist_add"));
+        QCOMPARE(backend.requests.first().args, (QJsonObject{
+            {"playlist_id", "PLtest"}, {"video_ids", QJsonArray{"song"}}}));
+        backend.playlists.clearDestinations();
+        backend.reply(QJsonObject{{"result", "success"}});
+        QCOMPARE(backend.requests.first().command, QString("playlist"));
+        QCOMPARE(backend.requests.first().args, (QJsonObject{
+            {"id", "PLtest"}, {"limit", QJsonValue::Null}}));
+        backend.reply(QJsonObject{{"tracks", QJsonArray{}}});
+        QVERIFY(backend.playlists.needsRefresh());
+        backend.playlists.refresh();
+        backend.reply(QJsonObject{{"tracks", QJsonArray{
+            QJsonObject{{"videoId", "song"}, {"setVideoId", "added"}}}}});
+        QVERIFY(backend.playlists.canEdit());
+        QCOMPARE(refreshed.size(), 2);
+    }
+
+    void removesExactlyOneDuplicateOccurrence()
+    {
+        TestBackend backend;
+        QSignalSpy refreshed(&backend.playlists, &PlaylistController::playlistRefreshed);
+        const QVariantMap selected{{"videoId", QStringLiteral("song")},
+                                   {"setVideoId", QStringLiteral("second")}};
+        QVERIFY(!backend.playlists.removeTrack(ReadOnly, selected));
+        QVERIFY(!backend.playlists.removeTrack(Owned, {{"videoId", QStringLiteral("song")}}));
+        QVERIFY(backend.requests.isEmpty());
+        QVERIFY(backend.playlists.removeTrack(Owned, selected));
+        QCOMPARE(backend.requests.first().command, QString("playlist_remove"));
+        QCOMPARE(backend.requests.first().args, (QJsonObject{{"playlist_id", "PLtest"},
+            {"videos", QJsonArray{QJsonObject{{"videoId", "song"}, {"setVideoId", "second"}}}}}));
+        backend.reply(QJsonObject{{"result", "success"}});
+        const QJsonObject first{{"videoId", "song"}, {"setVideoId", "first"}};
+        backend.reply(QJsonObject{{"tracks", QJsonArray{
+            first, QJsonObject{{"videoId", "song"}, {"setVideoId", "second"}}}}});
+        QVERIFY(backend.playlists.needsRefresh());
+        backend.playlists.refresh();
+        backend.reply(QJsonObject{{"tracks", QJsonArray{first}}});
+        QVERIFY(backend.playlists.canEdit());
+        QCOMPARE(refreshed.size(), 2);
+        QCOMPARE(refreshed.last().at(1).toJsonObject().value("tracks").toArray(), QJsonArray{first});
+    }
+
+    void reloadsTheSamePlaylistAfterALostTrackReply()
+    {
+        TestBackend backend;
+        const QVariantMap track{{"videoId", QStringLiteral("song")},
+                                {"setVideoId", QStringLiteral("occurrence")}};
+        QVERIFY(backend.playlists.removeTrack(Owned, track));
+        backend.fail(SocketClient::Reply::Transport);
+        QCOMPARE(backend.requests.first().command, QString("playlist"));
+        QCOMPARE(backend.requests.first().args.value("id").toString(), QString("PLtest"));
+        QVERIFY(!backend.playlists.removeTrack(Owned, track));
+        backend.reply(QJsonObject{{"unrelated", QJsonArray{}}});
+        QVERIFY(!backend.playlists.removeTrack(Owned, track));
+        backend.playlists.refresh();
+        backend.reply(QJsonObject{{"tracks", QJsonArray{}}});
+        QVERIFY(backend.playlists.canEdit());
+        QVERIFY(backend.requests.isEmpty());
+    }
 };
 
 QTEST_MAIN(PlaylistTest)

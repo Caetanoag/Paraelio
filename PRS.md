@@ -280,7 +280,16 @@ Playlist track reordering, bulk editing, and additional rating controls.
 
 ### Verification Results
 
-<!-- Record executed checks and unresolved limitations. -->
+- The Release build, QML lint, offscreen startup, and seven Python tests passed.
+- All four CTest targets passed. The playlist cases cover owned destinations,
+  single-occurrence removal, and a playlist refresh before another attempt
+  after a lost reply.
+- The socket integration test sends an addition and a removal for one of
+  two duplicate tracks, drops the removal reply, and verifies the refreshed
+  playlist. It also verifies play, queue addition, like, and unlike.
+- Live YouTube Music verification is pending. With a test account, add a
+  track from the player and from search, remove one of two duplicate
+  occurrences, and check the refreshed playlist.
 
 ## PR 08 — Playback Preferences
 

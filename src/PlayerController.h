@@ -117,6 +117,7 @@ public:
     Q_INVOKABLE void openCollection(const QString &type, const QString &id);
     Q_INVOKABLE void closeCollection();
     Q_INVOKABLE void enqueueCollection(bool play);
+    Q_INVOKABLE void removePlaylistTrack(const QString &playlistId, const QVariantMap &track);
 
 signals:
     void shutdownFinished();
@@ -150,6 +151,7 @@ private:
     void setBusy(bool busy);
     bool allowMutation() const;
     void fetchBrowser();
+    void applyCollection(const QString &type, const QString &id, const QJsonObject &result);
     void clearCollection();
     void clearQueueSnapshot();
     bool validQueueEntry(qint64 entryId, const QString &instance) const;

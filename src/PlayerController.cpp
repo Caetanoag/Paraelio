@@ -99,6 +99,7 @@ QVariantMap displayItem(const QJsonObject &item, const QString &hint = {})
     const QVariant duration = time.isUndefined()
         ? item.value("duration_seconds").toVariant() : time.toVariant();
     return {{"title", title}, {"subtitle", subtitle}, {"videoId", id},
+            {"setVideoId", item.value("setVideoId").toString()},
             {"kind", kind}, {"browseId", browseId}, {"duration", duration},
             {"owned", kind == "playlist" && item.value("owned").toBool()},
             {"thumbnail", thumbnail(item)}, {"rating", item.value("likeStatus").toString()}};
@@ -161,6 +162,15 @@ PlayerController::PlayerController(const QString &socketPath, const QString &bac
     connect(&m_account, &AccountController::sessionChanged, &m_playlists, &PlaylistController::reset);
     connect(&m_account, &AccountController::sessionChanged, this, &PlayerController::reloadAccountViews);
     connect(&m_playlists, &PlaylistController::libraryRefreshed, this, &PlayerController::applyPlaylistLibrary);
+    connect(&m_playlists, &PlaylistController::playlistRefreshed, this,
+            [this](const QString &id, const QJsonObject &playlist) {
+        if (m_collectionType != "playlist" || m_collectionId != id)
+            return;
+        ++m_browseRequest;
+        m_loading = false;
+        m_browserError.clear();
+        applyCollection("playlist", id, playlist);
+    });
     m_retry.setSingleShot(true);
     connect(&m_retry, &QTimer::timeout, this, &PlayerController::poll);
     m_backendStartup.setSingleShot(true);
@@ -772,31 +782,54 @@ void PlayerController::openCollection(const QString &type, const QString &id)
             return;
         }
 
-        m_collectionType = type;
-        m_collectionId = id;
-        const auto result = reply.data.toObject();
-        m_collection = displayItem(result, type);
-        m_collectionItems.clear();
-        m_collectionTracks = {};
-        const auto tracks = type == "artist" ? result.value("songs").toObject().value("results").toArray()
-                                               : result.value("tracks").toArray();
-        for (const auto &entry : tracks) {
-            const auto track = entry.toObject();
-            if (track.isEmpty())
-                continue;
-            m_collectionItems.append(displayItem(track));
-            if (!videoId(track).isEmpty())
-                m_collectionTracks.append(track);
-        }
-        if (type == "artist") {
-            // Album and single links can open their own collection.
-            for (const auto &key : {"albums", "singles"}) {
-                for (const auto &entry : result.value(key).toObject().value("results").toArray())
-                    m_collectionItems.append(displayItem(entry.toObject(), "album"));
-            }
-        }
-        emit browserChanged();
+        applyCollection(type, id, reply.data.toObject());
     });
+}
+
+void PlayerController::applyCollection(const QString &type, const QString &id, const QJsonObject &result)
+{
+    m_collectionType = type;
+    m_collectionId = id;
+    m_collection = displayItem(result, type);
+    if (type == "playlist")
+        m_collection.insert("browseId", id);
+    m_collectionItems.clear();
+    m_collectionTracks = {};
+    const auto tracks = type == "artist" ? result.value("songs").toObject().value("results").toArray()
+                                          : result.value("tracks").toArray();
+    for (const auto &entry : tracks) {
+        const auto track = entry.toObject();
+        if (track.isEmpty())
+            continue;
+        m_collectionItems.append(displayItem(track));
+        if (!videoId(track).isEmpty())
+            m_collectionTracks.append(track);
+    }
+    if (type == "artist") {
+        // Album and single links can open their own collection.
+        for (const auto &key : {"albums", "singles"}) {
+            for (const auto &entry : result.value(key).toObject().value("results").toArray())
+                m_collectionItems.append(displayItem(entry.toObject(), "album"));
+        }
+    }
+    emit browserChanged();
+}
+
+void PlayerController::removePlaylistTrack(const QString &playlistId, const QVariantMap &track)
+{
+    const auto occurrence = track.value("setVideoId");
+    const auto video = track.value("videoId");
+    if (!m_connected || m_loading || m_collectionType != "playlist" || m_collectionId != playlistId
+        || occurrence.toString().isEmpty() || video.toString().isEmpty()) {
+        return;
+    }
+    for (const auto &entry : m_collectionItems) {
+        const auto current = entry.toMap();
+        if (current.value("setVideoId") == occurrence && current.value("videoId") == video) {
+            m_playlists.removeTrack(m_collection, current);
+            return;
+        }
+    }
 }
 
 void PlayerController::clearCollection()
