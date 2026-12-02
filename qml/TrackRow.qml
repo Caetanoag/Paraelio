@@ -11,10 +11,12 @@ ItemDelegate {
     property bool pastTrack: false
     property bool available: true
     property bool canQueue: false
+    property bool canStartRadio: false
     property string detail: entry.subtitle || ""
     property string actionLabel
     property bool showActions: false
     signal secondaryAction()
+    signal radioRequested()
 
     implicitHeight: 62
     leftPadding: 10
@@ -112,6 +114,15 @@ ItemDelegate {
             font.family: row.font.family
             font.pixelSize: 13
             textFormat: Text.PlainText
+        }
+
+        ActionButton {
+            visible: row.canStartRadio
+            enabled: row.available
+            text: qsTr("Iniciar rádio")
+            symbol: "radio"
+            diameter: 32
+            onClicked: row.radioRequested()
         }
 
         ActionButton {
