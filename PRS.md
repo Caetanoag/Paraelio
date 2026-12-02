@@ -166,9 +166,11 @@ changing the browser's Google session on sign-out.
 ### Verification Results
 
 - The Release build, QML lint and offscreen application startup passed.
-- The account test target passed five cases with simulated IPC replies for
+- The account test target passed six cases with simulated IPC replies for
   first sign-in, account selection, expiry, network failure, cancellation,
   failed switches, sign-out, and lost replies across reconnects.
+- The QML dialog test selects a specific account, cancels reauthentication,
+  and confirms sign-out through the actual controls.
 - The seven Python installer and release publication tests passed. The
   discovery and runtime recovery targets could not open Unix sockets in the
   local sandbox.
