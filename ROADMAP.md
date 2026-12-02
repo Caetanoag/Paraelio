@@ -114,11 +114,11 @@ without running backend commands or editing configuration files.
 | Owner | QuickMusic |
 | Branch | `feature-playlist-tracks` |
 | Dependencies | 06 |
-| Implementation | Planned |
+| Implementation | Implemented (live verification pending) |
 | Merge | Pending |
 
-- [ ] Add a track to an owned playlist from playback or browsing.
-- [ ] Remove a selected occurrence, including duplicates, and reconcile the
+- [x] Add a track to an owned playlist from playback or browsing.
+- [x] Remove a selected occurrence, including duplicates, and reconcile the
   playlist after a lost reply.
 
 ### 08 — Playback Preferences
