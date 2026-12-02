@@ -1,11 +1,13 @@
 #include "PlayerController.h"
 
+#include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QJsonDocument>
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QPointer>
+#include <QSaveFile>
 #include <QTemporaryDir>
 #include <QtTest>
 #include <csignal>
@@ -41,6 +43,7 @@ public:
 
     QLocalServer server;
     QString instance = "first";
+    QString settingsPath;
     QPointer<QLocalSocket> longPoll;
     std::function<bool(const QString &, QLocalSocket *)> handle;
 
@@ -65,6 +68,22 @@ private:
             respond(socket, queue());
         } else if (command == "auth_status") {
             respond(socket, QJsonObject{{"configured", true}});
+        } else if (command == "config_get" && !settingsPath.isEmpty()) {
+            QFile file(settingsPath);
+            const auto settings = file.open(QIODevice::ReadOnly)
+                ? QJsonDocument::fromJson(file.readAll()).object()
+                : QJsonObject{{"playback", QJsonObject{{"autoplay", true},
+                                                         {"sync_history_to_youtube_music", true}}},
+                              {"mpris", QJsonObject{{"enabled", true}}}};
+            respond(socket, QJsonObject{{"settings", settings}});
+        } else if (command == "config_update" && !settingsPath.isEmpty()) {
+            QSaveFile file(settingsPath);
+            const auto settings = request.value("args").toObject().value("settings").toObject();
+            const auto data = QJsonDocument(settings).toJson(QJsonDocument::Compact);
+            if (file.open(QIODevice::WriteOnly) && file.write(data) == data.size() && file.commit())
+                respond(socket, QJsonObject{{"restart_required", true}});
+            else
+                socket->disconnectFromServer();
         } else {
             respond(socket, QJsonValue::Null);
         }
@@ -83,6 +102,42 @@ private slots:
         QVERIFY(directory.isValid());
         QLocalServer server;
         QVERIFY2(server.listen(directory.filePath("probe.sock")), qPrintable(server.errorString()));
+    }
+
+    void appliesPreferencesByRestartingOwnedBackend()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto path = directory.filePath("backend.sock");
+        qputenv("QUICKMUSIC_TEST_BACKEND_SOCKET", path.toUtf8());
+        PlayerController player(path, QCoreApplication::applicationFilePath());
+        player.start();
+        QTRY_VERIFY(player.connected());
+        auto *preferences = player.preferences();
+        QVERIFY(preferences->managed());
+        const auto original = player.track().value("videoId").toString();
+        QVERIFY(!original.isEmpty());
+        preferences->load();
+        QTRY_VERIFY(preferences->loaded());
+        QVERIFY(preferences->autoplay());
+        QVERIFY(preferences->syncHistory());
+        QVERIFY(preferences->mpris());
+
+        preferences->save(false, false, false);
+        QTRY_VERIFY(preferences->restartRequired());
+        QCOMPARE(player.track().value("videoId").toString(), original);
+        preferences->restartBackend();
+        QTRY_VERIFY(player.connected() && preferences->loaded() && !preferences->restartRequired());
+        QVERIFY(preferences->managed());
+        QVERIFY(player.track().value("videoId").toString() != original);
+        QVERIFY(!preferences->autoplay());
+        QVERIFY(!preferences->syncHistory());
+        QVERIFY(!preferences->mpris());
+
+        QSignalSpy finished(&player, &PlayerController::shutdownFinished);
+        player.shutdown();
+        QTRY_COMPARE(finished.size(), 1);
+        qunsetenv("QUICKMUSIC_TEST_BACKEND_SOCKET");
     }
 
     void restartsOwnedProcessAndOffersManualRetry()
@@ -142,6 +197,15 @@ private slots:
         PlayerController player(path, backendPath);
         player.start();
         QTRY_VERIFY(player.connected());
+        QCOMPARE(player.track().value("videoId").toString(), QString::number(external.processId()));
+        QVERIFY(!player.preferences()->managed());
+        auto *preferences = player.preferences();
+        preferences->load();
+        QTRY_VERIFY(preferences->loaded());
+        preferences->save(false, false, false);
+        QTRY_VERIFY(preferences->restartRequired());
+        preferences->restartBackend();
+        QVERIFY(player.connected());
         QCOMPARE(player.track().value("videoId").toString(), QString::number(external.processId()));
 
         external.kill();
@@ -292,6 +356,7 @@ int main(int argc, char **argv)
         const auto path = qEnvironmentVariable("QUICKMUSIC_TEST_BACKEND_SOCKET");
         if (path.isEmpty())
             return 1;
+        backend.settingsPath = path + ".settings";
         QLocalServer::removeServer(path);
         return backend.server.listen(path) ? app.exec() : 1;
     }
