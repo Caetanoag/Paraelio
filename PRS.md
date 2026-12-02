@@ -436,16 +436,19 @@ QuickMusic interface. Read pywal's generated `colors.json` without requiring
 pywal to be installed or running. Keep the existing appearance available as
 the default and fallback.
 
+The appearance setting is local and works while the backend is offline.
+QuickMusic reads the saved option and the generated palette at startup.
+
 ### Acceptance Criteria
 
-- [ ] An optional appearance preference enables or disables the pywal palette
+- [x] An optional appearance preference enables or disables the pywal palette
   and persists across relaunches.
-- [ ] When enabled and a valid generated palette is available, the interface
+- [x] When enabled and a valid generated palette is available, the interface
   applies its colors consistently, including the current artwork-derived
   accent surfaces.
-- [ ] When disabled, or when the palette file is missing or invalid, the
+- [x] When disabled, or when the palette file is missing or invalid, the
   current QuickMusic appearance remains usable and the app starts normally.
-- [ ] Document the palette lookup location and cover enabled, disabled,
+- [x] Document the palette lookup location and cover enabled, disabled,
   missing, and invalid palette cases with regression checks. Record any
   desktop validation separately.
 
@@ -456,4 +459,17 @@ palettes, and live palette reload without restarting QuickMusic.
 
 ### Verification Results
 
-<!-- Record executed checks and unresolved limitations. -->
+- The Release build, QML lint, all six CTest targets, and seven Python tests
+  passed.
+- Regression tests cover settings persistence, an offline preference change,
+  custom and XDG palette paths, malformed or missing palettes, and legible
+  text on light and dark palettes.
+
+### Desktop Validation
+
+An isolated headless Wayland session ran the built QuickMusic application
+with fixture palettes. The valid enabled palette changed the stage and its
+accents. Disabled, invalid, and missing cases rendered the same default
+background sample. The queue dialog was also checked with a light palette.
+
+![QuickMusic using a dark pywal-generated palette in Wayland](https://raw.githubusercontent.com/Caetanoag/quickmusic/fca20711820a967505b59a6606a4824d7555967c/docs/images/pywal-wayland.png)
