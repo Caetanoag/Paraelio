@@ -21,16 +21,16 @@ Dialog {
         : confirmingDelete ? qsTr("Excluir playlist") : qsTr("Gerenciar playlist")
 
     palette {
-        window: "#151622"
-        windowText: "#f3f5fc"
-        base: "#202232"
-        text: "#f3f5fc"
+        window: Theme.color("surface", "#151622")
+        windowText: Theme.color("foreground", "#f3f5fc")
+        base: Theme.color("input", "#202232")
+        text: Theme.color("foreground", "#f3f5fc")
     }
 
     background: Rectangle {
         radius: 18
-        color: "#151622"
-        border.color: "#3a435a"
+        color: Theme.color("surface", "#151622")
+        border.color: Theme.color("border", "#3a435a")
     }
 
     function openCreate(): void {
@@ -67,7 +67,7 @@ Dialog {
                     .arg(dialog.playlist.title || qsTr("Sem título"))
                 : dialog.creating ? qsTr("A playlist será criada como privada.")
                 : dialog.editable ? "" : qsTr("Somente playlists da sua conta podem ser editadas.")
-            color: "#d5def5"
+            color: Theme.color("foreground", "#d5def5")
             textFormat: Text.PlainText
             wrapMode: Text.WordWrap
         }
@@ -120,7 +120,7 @@ Dialog {
                 text: qsTr("Confirmar exclusão")
                 showLabel: true
                 emphasized: true
-                accent: "#ffc0c7"
+                accent: Theme.color("danger", "#ffc0c7")
                 onClicked: if (dialog.playlists.remove(dialog.playlist)) dialog.close()
             }
         }

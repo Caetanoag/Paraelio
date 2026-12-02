@@ -12,8 +12,9 @@ Button {
     property bool emphasized: false
     property int diameter: 36
     property int glyphSize: Math.round(diameter * 0.45)
-    readonly property color ink: emphasized
-        && (accent.r * 0.299 + accent.g * 0.587 + accent.b * 0.114 > 0.56) ? "#10121b" : "#f7f7fe"
+    readonly property color ink: !emphasized ? Theme.color("foreground", "#f7f7fe")
+        : Theme.active ? Theme.inkOn(accent)
+        : (accent.r * 0.299 + accent.g * 0.587 + accent.b * 0.114 > 0.56) ? "#10121b" : "#f7f7fe"
 
     implicitHeight: diameter
     implicitWidth: showLabel ? Math.max(diameter, implicitContentWidth + 24) : diameter
@@ -30,12 +31,12 @@ Button {
     background: Rectangle {
         radius: height / 2
         color: button.emphasized
-            ? (button.hovered ? Qt.lighter(button.accent, 1.16) : button.accent)
+            ? (button.hovered && !Theme.active ? Qt.lighter(button.accent, 1.16) : button.accent)
             : button.selected ? Qt.rgba(button.accent.r, button.accent.g, button.accent.b, 0.28)
-            : button.hovered ? "#25ffffff" : "#0effffff"
+            : button.hovered ? Theme.color("foreground", "#25ffffff") : Theme.color("foreground", "#0effffff")
         border.width: button.visualFocus ? 2 : 1
-        border.color: button.visualFocus ? "#e6ffffff"
-            : button.selected ? button.accent : "#22ffffff"
+        border.color: button.visualFocus ? Theme.color("foreground", "#e6ffffff")
+            : button.selected ? button.accent : Theme.color("foreground", "#22ffffff")
         scale: button.down ? 0.94 : 1
         Behavior on color { ColorAnimation { duration: 140 } }
         Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }

@@ -27,8 +27,8 @@ Popup {
     exit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 0; duration: 120 } }
 
     background: Rectangle {
-        color: "#141420"
-        border.color: "#3affffff"
+        color: Theme.color("surface", "#141420")
+        border.color: Theme.color("foreground", "#3affffff")
         radius: 22
 
         Rectangle {
@@ -53,7 +53,7 @@ Popup {
 
                 Text {
                     text: qsTr("Fila de reprodução")
-                    color: "#f7f7ff"
+                    color: Theme.color("foreground", "#f7f7ff")
                     font.pixelSize: 23
                     font.weight: Font.DemiBold
                 }
@@ -61,7 +61,7 @@ Popup {
                 Text {
                     text: !panel.player.connected ? qsTr("Backend desconectado")
                         : list.count === 1 ? qsTr("1 faixa") : qsTr("%1 faixas").arg(list.count)
-                    color: "#b4bcd3"
+                    color: Theme.color("muted", "#b4bcd3")
                     font.pixelSize: 14
                 }
             }
@@ -78,7 +78,7 @@ Popup {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 1
-            color: "#21ffffff"
+            color: Theme.color("foreground", "#21ffffff")
         }
 
         Item {
@@ -158,7 +158,7 @@ Popup {
                 visible: list.count === 0
                 text: qsTr("Nenhuma faixa na fila")
                 font.pixelSize: 15
-                color: "#b4bcd3"
+                color: Theme.color("muted", "#b4bcd3")
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
             }

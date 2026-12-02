@@ -1,9 +1,11 @@
+#include "Appearance.h"
 #include "PreferencesController.h"
 
 #include <QLocale>
 #include <QQmlApplicationEngine>
 #include <QQuickItem>
 #include <QQuickStyle>
+#include <QQuickWindow>
 #include <QtTest>
 #include <utility>
 
@@ -219,9 +221,14 @@ private slots:
         Backend backend;
         auto &prefs = backend.preferences;
         prefs.setConnection(true, true, "owned");
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        Appearance appearance(directory.filePath("settings.ini"), directory.filePath("colors.json"));
         QQmlEngine::setObjectOwnership(&prefs, QQmlEngine::CppOwnership);
+        QQmlEngine::setObjectOwnership(&appearance, QQmlEngine::CppOwnership);
         QQmlApplicationEngine engine;
-        engine.setInitialProperties({{"preferences", QVariant::fromValue(&prefs)}});
+        engine.setInitialProperties({{"preferences", QVariant::fromValue(&prefs)},
+                                     {"appearance", QVariant::fromValue(&appearance)}});
         engine.loadFromModule("PreferencesTestUi", "PreferencesDialogWindow");
         QCOMPARE(engine.rootObjects().size(), 1);
         auto *dialog = engine.rootObjects().first()->findChild<QObject *>("preferencesDialog");
@@ -274,9 +281,14 @@ private slots:
         Backend backend;
         auto &prefs = backend.preferences;
         prefs.setConnection(true, false, "external");
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        Appearance appearance(directory.filePath("settings.ini"), directory.filePath("colors.json"));
         QQmlEngine::setObjectOwnership(&prefs, QQmlEngine::CppOwnership);
+        QQmlEngine::setObjectOwnership(&appearance, QQmlEngine::CppOwnership);
         QQmlApplicationEngine engine;
-        engine.setInitialProperties({{"preferences", QVariant::fromValue(&prefs)}});
+        engine.setInitialProperties({{"preferences", QVariant::fromValue(&prefs)},
+                                     {"appearance", QVariant::fromValue(&appearance)}});
         engine.loadFromModule("PreferencesTestUi", "PreferencesDialogWindow");
         QCOMPARE(engine.rootObjects().size(), 1);
         auto *dialog = engine.rootObjects().first()->findChild<QObject *>("preferencesDialog");
@@ -366,6 +378,40 @@ private slots:
         backend.returnCacheUsage(1, 2048);
         QVERIFY(prefs.canClearCache());
         QCOMPARE(prefs.cacheUsage(), QLocale().formattedDataSize(2048));
+    }
+
+    void appearanceCanBeSavedWithoutABackend()
+    {
+        Backend backend;
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        const auto settingsPath = directory.filePath("settings.ini");
+        const auto palettePath = directory.filePath("colors.json");
+        Appearance appearance(settingsPath, palettePath);
+        QQmlEngine::setObjectOwnership(&backend.preferences, QQmlEngine::CppOwnership);
+        QQmlEngine::setObjectOwnership(&appearance, QQmlEngine::CppOwnership);
+        QQmlApplicationEngine engine;
+        engine.setInitialProperties({{"preferences", QVariant::fromValue(&backend.preferences)},
+                                     {"appearance", QVariant::fromValue(&appearance)}});
+        engine.loadFromModule("PreferencesTestUi", "PreferencesDialogWindow");
+        QCOMPARE(engine.rootObjects().size(), 1);
+        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+        QVERIFY(window);
+        auto *dialog = window->findChild<QObject *>("preferencesDialog");
+        QVERIFY(dialog);
+        QTRY_VERIFY(dialog->property("opened").toBool());
+        auto *pywal = findControl(dialog, QStringLiteral("Usar tema do pywal"));
+        QVERIFY(pywal && pywal->isVisible() && pywal->isEnabled());
+        QVERIFY(!pywal->property("checked").toBool());
+        const auto center = pywal->mapToScene(QPointF(pywal->width() / 2, pywal->height() / 2)).toPoint();
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, center);
+        QVERIFY(appearance.usePywal());
+        QVERIFY(appearance.colors().isEmpty());
+        QVERIFY(appearance.message().contains("Reabra"));
+        QCOMPARE(backend.requests, 0);
+        Appearance relaunched(settingsPath, palettePath);
+        QVERIFY(relaunched.usePywal());
+        QVERIFY(relaunched.message().contains("indisponível"));
     }
 };
 

@@ -7,6 +7,7 @@ Dialog {
     id: dialog
 
     required property PreferencesController preferences
+    required property Appearance appearance
     required property color accent
     property bool confirmingClear: false
     readonly property bool editable: preferences.connected && preferences.loaded
@@ -22,18 +23,18 @@ Dialog {
     closePolicy: Popup.CloseOnEscape
 
     palette {
-        window: "#151622"
-        windowText: "#f3f5fc"
-        base: "#202232"
-        text: "#f3f5fc"
-        button: "#252739"
-        buttonText: "#f3f5fc"
+        window: Theme.color("surface", "#151622")
+        windowText: Theme.color("foreground", "#f3f5fc")
+        base: Theme.color("input", "#202232")
+        text: Theme.color("foreground", "#f3f5fc")
+        button: Theme.color("surface", "#252739")
+        buttonText: Theme.color("foreground", "#f3f5fc")
     }
 
     background: Rectangle {
         radius: 18
-        color: "#151622"
-        border.color: "#3a435a"
+        color: Theme.color("surface", "#151622")
+        border.color: Theme.color("border", "#3a435a")
     }
 
     function readValues(): void {
@@ -60,6 +61,21 @@ Dialog {
 
     contentItem: ColumnLayout {
         spacing: 8
+
+        CheckBox {
+            Layout.fillWidth: true
+            text: qsTr("Usar tema do pywal")
+            checked: dialog.appearance.usePywal
+            onToggled: dialog.appearance.setUsePywal(checked)
+        }
+
+        Label {
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            visible: text.length > 0
+            text: dialog.appearance.message
+            wrapMode: Text.WordWrap
+        }
 
         ColumnLayout {
             Layout.fillWidth: true
