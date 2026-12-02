@@ -22,7 +22,9 @@ target_link_libraries(quickmusic PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Net
 
 qt_add_qml_module(quickmusic
     URI QuickMusic
-    SOURCES src/PlayerController.cpp src/PlayerController.h
+    SOURCES
+        src/PlayerController.cpp src/PlayerController.h
+        src/AccountController.cpp src/AccountController.h
     QML_FILES
         qml/Main.qml
         qml/Stage.qml
