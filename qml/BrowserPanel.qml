@@ -12,6 +12,7 @@ Rectangle {
     readonly property bool searching: player.section === "search"
     readonly property bool library: player.section === "library"
     readonly property bool hasCollection: !!player.collection.kind
+    readonly property bool playlistLibrary: library && player.category === "playlists" && !hasCollection
 
     function focusSearch(): void {
         if (searchEntry.visible)
@@ -19,7 +20,7 @@ Rectangle {
     }
 
     function openItem(item: var): void {
-        if (!player.connected)
+        if (!player.connected || (playlistLibrary && player.playlists.working))
             return
         if (item.videoId && !player.busy)
             player.playTrack(item.videoId)
@@ -86,11 +87,28 @@ Rectangle {
             }
 
             ActionButton {
+                visible: panel.playlistLibrary
+                enabled: panel.player.playlists.canEdit
+                symbol: "add"
+                showLabel: panel.width >= 500
+                text: qsTr("Criar playlist")
+                onClicked: playlistDialog.openCreate()
+            }
+
+            ActionButton {
                 symbol: "refresh"
-                text: qsTr("Atualizar")
+                text: panel.playlistLibrary && panel.player.playlists.needsRefresh
+                    ? qsTr("Atualizar playlists") : qsTr("Atualizar")
+                showLabel: panel.playlistLibrary && panel.player.playlists.needsRefresh
                 visible: !panel.searching || panel.hasCollection || panel.player.query.length > 0
                 enabled: panel.player.connected && !panel.player.loading
-                onClicked: panel.player.refreshBrowser()
+                    && (!panel.playlistLibrary || !panel.player.playlists.working)
+                onClicked: {
+                    if (panel.playlistLibrary && panel.player.playlists.needsRefresh)
+                        panel.player.playlists.refresh()
+                    else
+                        panel.player.refreshBrowser()
+                }
             }
         }
 
@@ -235,6 +253,16 @@ Rectangle {
             textFormat: Text.PlainText
         }
 
+        Text {
+            Layout.fillWidth: true
+            visible: panel.playlistLibrary && text.length > 0
+            text: panel.player.playlists.message
+            color: "#bfc8dc"
+            font.pixelSize: 14
+            wrapMode: Text.Wrap
+            textFormat: Text.PlainText
+        }
+
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -272,22 +300,32 @@ Rectangle {
                 Keys.onEnterPressed: openCurrent()
 
                 delegate: TrackRow {
+                    id: row
                     required property var modelData
                     required property int index
                     width: results.width - (results.contentHeight > results.height ? 10 : 0)
                     entry: modelData
                     accent: panel.accent
-                    available: panel.player.connected && !panel.player.busy
+                    available: panel.player.connected && (showActions
+                        ? panel.player.playlists.canEdit : !panel.player.busy)
                     canQueue: !!entry.videoId
                     canStartRadio: !!entry.videoId
+                    showActions: panel.playlistLibrary && entry.kind === "playlist" && !!entry.browseId
                     highlighted: results.activeFocus && results.currentIndex === index
-                    actionLabel: qsTr("Adicionar à fila")
-                    detail: [entry.subtitle, panel.kindLabel(entry.kind)].filter(Boolean).join(" · ")
+                    actionLabel: showActions ? qsTr("Gerenciar playlist") : qsTr("Adicionar à fila")
+                    detail: [entry.subtitle, panel.kindLabel(entry.kind),
+                             showActions && !entry.owned ? qsTr("Somente leitura") : ""]
+                        .filter(Boolean).join(" · ")
                     onClicked: {
                         results.currentIndex = index
                         panel.openItem(entry)
                     }
-                    onSecondaryAction: panel.player.addTrack(entry.videoId)
+                    onSecondaryAction: {
+                        if (row.showActions)
+                            playlistDialog.openPlaylist(row.entry)
+                        else
+                            panel.player.addTrack(row.entry.videoId)
+                    }
                     onRadioRequested: panel.player.startRadio(entry.videoId)
                 }
             }
@@ -319,9 +357,23 @@ Rectangle {
             Layout.alignment: Qt.AlignHCenter
             visible: panel.player.hasMore || (panel.player.loading && panel.player.items.length > 0)
             enabled: panel.player.connected && !panel.player.loading
+                && (!panel.playlistLibrary || !panel.player.playlists.working)
             showLabel: true
             text: panel.player.loading ? qsTr("Carregando…") : qsTr("Carregar mais")
             onClicked: panel.player.loadMore()
         }
+    }
+
+    PlaylistDialog {
+        id: playlistDialog
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(510, panel.width - 30)
+        playlists: panel.player.playlists
+        accent: panel.accent
+    }
+
+    Connections {
+        target: panel.player.account
+        function onSessionChanged(): void { playlistDialog.close() }
     }
 }
