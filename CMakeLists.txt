@@ -31,6 +31,7 @@ qt_add_qml_module(quickmusic
         qml/BrowserPanel.qml
         qml/QueuePanel.qml
         qml/ActionButton.qml
+        qml/AccountDialog.qml
         qml/TrackRow.qml
         qml/Glyph.qml
     RESOURCES assets/placeholder.png
