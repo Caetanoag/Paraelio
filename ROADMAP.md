@@ -142,11 +142,11 @@ without running backend commands or editing configuration files.
 | Owner | QuickMusic |
 | Branch | `feature-cache-management` |
 | Dependencies | 08 |
-| Implementation | Planned |
+| Implementation | Implemented |
 | Merge | Pending |
 
-- [ ] Display cache usage and allow users to enable or disable the cache.
-- [ ] Confirm cache clearing, refresh usage, and preserve session and settings.
+- [x] Display cache usage and allow users to enable or disable the cache.
+- [x] Confirm cache clearing, refresh usage, and preserve session and settings.
 
 ### 10 — Discovery IPC
 
