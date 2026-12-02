@@ -1,6 +1,9 @@
 #include "AccountController.h"
 
 #include <QJsonArray>
+#include <QQmlApplicationEngine>
+#include <QQuickItem>
+#include <QQuickStyle>
 #include <QtTest>
 
 namespace {
@@ -36,6 +39,17 @@ struct TestAccount {
         });
     }
 };
+
+bool clickAction(QObject *dialog, const QString &text)
+{
+    for (auto *item : dialog->findChildren<QQuickItem *>()) {
+        if (item->isVisible() && item->isEnabled() && item->property("text").toString() == text
+            && item->metaObject()->indexOfSignal("clicked()") != -1) {
+            return QMetaObject::invokeMethod(item, "clicked");
+        }
+    }
+    return false;
+}
 }
 
 class AccountTest : public QObject
@@ -43,6 +57,11 @@ class AccountTest : public QObject
     Q_OBJECT
 
 private slots:
+    void initTestCase()
+    {
+        QQuickStyle::setStyle("Basic");
+    }
+
     void signsInWithTheSelectedAccountAndSignsOut()
     {
         TestAccount backend;
@@ -152,7 +171,55 @@ private slots:
         QCOMPARE(backend.account.status(), AccountController::SignedIn);
         QCOMPARE(changed.size(), 2);
     }
+
+    void accountDialogOffersSelectionReauthenticationAndConfirmedLogout()
+    {
+        TestAccount backend;
+        backend.connect(false);
+        QQmlEngine::setObjectOwnership(&backend.account, QQmlEngine::CppOwnership);
+        QQmlApplicationEngine engine;
+        engine.setInitialProperties({{"account", QVariant::fromValue(&backend.account)}});
+        engine.loadFromModule("AccountTestUi", "AccountDialogWindow");
+        QCOMPARE(engine.rootObjects().size(), 1);
+        auto *dialog = engine.rootObjects().first()->findChild<QObject *>("accountDialog");
+        QVERIFY(dialog);
+        QTRY_VERIFY(dialog->property("opened").toBool());
+
+        QVERIFY(clickAction(dialog, QStringLiteral("Buscar contas")));
+        QCOMPARE(backend.requests.first().command, QString("auth_accounts"));
+        backend.reply(QJsonArray{
+            QJsonObject{{"slot", 2}, {"name", "First"}, {"channel_id", "first"}},
+            QJsonObject{{"slot", 5}, {"name", "<Second>"}, {"channel_id", "second"}},
+        });
+        QQuickItem *picker = nullptr;
+        for (auto *item : dialog->findChildren<QQuickItem *>()) {
+            if (item->property("textRole").toString() == "label") {
+                picker = item;
+                break;
+            }
+        }
+        QVERIFY(picker);
+        QVERIFY(picker->setProperty("currentIndex", 1));
+        QCOMPARE(picker->property("displayText").toString(), QString("<Second>"));
+        QVERIFY(clickAction(dialog, QStringLiteral("Confirmar conta")));
+        QCOMPARE(backend.requests.first().command, QString("auth_setup"));
+        QCOMPARE(backend.requests.first().args.value("channel_id").toString(), QString("second"));
+        backend.reply(QJsonObject{{"configured", true}, {"valid", true}});
+
+        QVERIFY(clickAction(dialog, QStringLiteral("Verificar")));
+        backend.reply(QJsonObject{{"configured", true}, {"valid", false}, {"status", "expired"}});
+        QVERIFY(clickAction(dialog, QStringLiteral("Entrar novamente")));
+        QVERIFY(clickAction(dialog, QStringLiteral("Cancelar")));
+        QVERIFY(backend.requests.isEmpty());
+
+        QVERIFY(clickAction(dialog, QStringLiteral("Sair da conta")));
+        QVERIFY(backend.requests.isEmpty());
+        QVERIFY(clickAction(dialog, QStringLiteral("Confirmar saída")));
+        QCOMPARE(backend.requests.first().command, QString("auth_logout"));
+        backend.reply(QJsonObject{{"configured", false}, {"valid", QJsonValue::Null}});
+        QCOMPARE(backend.account.status(), AccountController::SignedOut);
+    }
 };
 
-QTEST_GUILESS_MAIN(AccountTest)
+QTEST_MAIN(AccountTest)
 #include "AccountTest.moc"
