@@ -119,4 +119,17 @@ if(BUILD_TESTING)
     target_link_libraries(account_test PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Test)
     add_test(NAME account COMMAND account_test)
     set_tests_properties(account PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+
+    qt_add_executable(playlist_test tests/PlaylistTest.cpp)
+    qt_add_qml_module(playlist_test
+        URI PlaylistTestUi
+        OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/PlaylistTestUi"
+        SOURCES src/PlaylistController.cpp src/PlaylistController.h
+        QML_FILES qml/PlaylistDialog.qml qml/ActionButton.qml qml/Glyph.qml tests/PlaylistDialogWindow.qml
+    )
+    target_compile_features(playlist_test PRIVATE cxx_std_17)
+    target_include_directories(playlist_test PRIVATE src)
+    target_link_libraries(playlist_test PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Test)
+    add_test(NAME playlist COMMAND playlist_test)
+    set_tests_properties(playlist PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 endif()
