@@ -91,6 +91,7 @@ public:
     Q_INVOKABLE void rate(const QString &rating);
     Q_INVOKABLE void playTrack(const QString &videoId);
     Q_INVOKABLE void addTrack(const QString &videoId);
+    Q_INVOKABLE void startRadio(const QString &videoId);
 
     Q_INVOKABLE void setQueueVisible(bool visible);
     Q_INVOKABLE void playQueue(qint64 entryId, const QString &instance);
@@ -129,6 +130,7 @@ private:
     bool applyQueue(const QJsonObject &queue);
     void readAccount();
     void submit(const QString &command, const QJsonObject &args = {}, const QString &success = {});
+    void enqueueTracks(const QJsonArray &tracks, bool play);
     void submitBatch(qsizetype index, bool play);
     void finishMutation(const SocketClient::Reply &reply, const QString &success = {});
     void setBusy(bool busy);

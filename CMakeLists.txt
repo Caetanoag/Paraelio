@@ -63,3 +63,20 @@ if(NOT MUSE_BACKEND_DIR STREQUAL "")
     install(PROGRAMS "${backend_build_dir}/muse-backend" DESTINATION "${CMAKE_INSTALL_BINDIR}/${backend_runtime_dir}")
     install(FILES "${backend_build_dir}/LICENSE" DESTINATION "${CMAKE_INSTALL_BINDIR}/${backend_runtime_dir}")
 endif()
+
+option(BUILD_TESTING "Build the QuickMusic tests" OFF)
+if(BUILD_TESTING)
+    enable_testing()
+    find_package(Qt6 6.7 REQUIRED COMPONENTS Test)
+    qt_add_executable(discovery_test
+        tests/DiscoveryTest.cpp
+        src/PlayerController.cpp
+        src/SocketClient.cpp
+        src/Artwork.cpp
+    )
+    target_compile_features(discovery_test PRIVATE cxx_std_17)
+    target_include_directories(discovery_test PRIVATE src)
+    target_link_libraries(discovery_test PRIVATE Qt6::Quick Qt6::Network Qt6::Test)
+    add_test(NAME discovery COMMAND discovery_test)
+    set_tests_properties(discovery PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()

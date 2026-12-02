@@ -209,6 +209,7 @@ ApplicationWindow {
                     Repeater {
                         model: [
                             {key: "now", label: qsTr("Player")},
+                            {key: "home", label: qsTr("Início")},
                             {key: "search", label: qsTr("Buscar")},
                             {key: "library", label: qsTr("Biblioteca")},
                             {key: "history", label: qsTr("Histórico")}
@@ -219,7 +220,7 @@ ApplicationWindow {
                             diameter: 35
                             symbol: modelData.key
                             text: modelData.label
-                            showLabel: window.width >= 620
+                            showLabel: window.width >= 720
                             selected: window.player.section === modelData.key
                             accent: window.accent
                             onClicked: window.switchSection(modelData.key)

@@ -1,9 +1,9 @@
 # QuickMusic
 
-QuickMusic is a Linux desktop player for YouTube Music. Search for tracks
-and collections, browse your library and listening history, and manage the
-playback queue. `muse-backend` handles playback, authentication, and session
-persistence.
+QuickMusic is a Linux desktop player for YouTube Music. Browse personalized
+recommendations, search for tracks and collections, and manage the playback
+queue. `muse-backend` handles playback, authentication, library access, and
+session persistence.
 
 The Qt Quick interface takes its circular artwork, blurred backdrop,
 artwork-derived accents, and compact control bar from the Muse Quickshell overlay.
@@ -22,6 +22,15 @@ cmake --build build
 ```
 
 Use this build with a separately running `muse-backend` service.
+
+Build with Qt Test to check discovery against a simulated backend. These
+tests require a local Unix socket.
+
+```sh
+cmake -S . -B build/tests -DBUILD_TESTING=ON
+cmake --build build/tests
+ctest --test-dir build/tests --output-on-failure
+```
 
 ## Package for Linux
 
@@ -127,6 +136,12 @@ Playing a track from search, library, or history replaces the current queue.
 Use **Adicionar à fila** to append tracks and keep the current playback. In the
 queue, play and remove operations use occurrence IDs so duplicate tracks can be
 managed individually.
+
+Open **Início** to browse recommendations for your signed-in account. Select a
+track to play it or a supported collection to browse it. Choose
+**Iniciar rádio** on a track or in the player to replace the queue with radio
+tracks. A failed or empty radio lookup leaves playback and the queue in place.
+These actions require a backend with the `home` and `radio` IPC commands.
 
 See the [changelog](CHANGELOG.md) for user-visible changes and the
 [backend IPC reference](https://github.com/Caetanoag/muse-backend/blob/main/API.md)

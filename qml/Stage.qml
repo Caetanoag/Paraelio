@@ -298,6 +298,14 @@ Item {
 
             ActionButton {
                 diameter: 34
+                symbol: "radio"
+                text: qsTr("Iniciar rádio")
+                enabled: stage.canControl && !!stage.player.track.videoId
+                onClicked: stage.player.startRadio(stage.player.track.videoId)
+            }
+
+            ActionButton {
+                diameter: 34
                 symbol: "stop"
                 text: qsTr("Parar")
                 enabled: stage.canControl && stage.hasTrack

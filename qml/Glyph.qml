@@ -12,6 +12,8 @@ Item {
     readonly property var strokes: ({
         search: "M16 16l4 4 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0",
         now: "M3 12a9 9 0 1 1 18 0 9 9 0 0 1-18 0 M10 12a2 2 0 1 1 4 0 2 2 0 0 1-4 0",
+        home: "M3 11l9-8 9 8 M6 10v10h12V10 M10 20v-5h4v5",
+        radio: "M12 12h.01 M8.5 8.5a5 5 0 0 0 0 7 M15.5 8.5a5 5 0 0 1 0 7 M5.5 5.5a9 9 0 0 0 0 13 M18.5 5.5a9 9 0 0 1 0 13",
         library: "M4 4v16 M9 4v16 M14 5l6 14",
         history: "M3 11a9 9 0 1 1 2.4 7.1 M3 5v6h6 M12 7v5l3 2",
         queue: "M9 5h11 M9 12h11 M9 19h11 M4 5h.01 M4 12h.01 M4 19h.01",

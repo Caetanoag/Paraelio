@@ -8,6 +8,7 @@ Rectangle {
 
     required property PlayerController player
     required property color accent
+    readonly property bool home: player.section === "home"
     readonly property bool searching: player.section === "search"
     readonly property bool library: player.section === "library"
     readonly property bool hasCollection: !!player.collection.kind
@@ -75,7 +76,8 @@ Rectangle {
                 Layout.fillWidth: true
                 text: panel.hasCollection
                     ? (panel.player.collection.title || panel.kindLabel(panel.player.collection.kind))
-                    : panel.searching ? qsTr("Buscar") : panel.library ? qsTr("Sua biblioteca") : qsTr("Histórico")
+                    : panel.home ? qsTr("Início") : panel.searching ? qsTr("Buscar")
+                    : panel.library ? qsTr("Sua biblioteca") : qsTr("Histórico")
                 color: "#f7f7ff"
                 font.pixelSize: 24
                 font.weight: Font.DemiBold
@@ -222,6 +224,8 @@ Rectangle {
             Layout.fillWidth: true
             visible: text.length > 0
             text: !panel.player.connected ? qsTr("Inicie o serviço com muse-backend serve.")
+                : panel.home && panel.player.accountMissing && !panel.hasCollection
+                       ? qsTr("Conecte sua conta com muse-backend setup.")
                 : panel.player.browserError ? panel.player.browserError
                 : panel.player.accountMissing && !panel.hasCollection && (panel.library || panel.searching)
                        ? qsTr("Conecte sua conta com muse-backend setup.")
@@ -242,6 +246,19 @@ Rectangle {
                 clip: true
                 spacing: 5
                 model: panel.player.items
+                section.property: panel.home && !panel.hasCollection ? "homeSection" : ""
+                section.delegate: Text {
+                    required property string section
+                    width: results.width
+                    topPadding: 9
+                    bottomPadding: 5
+                    text: section
+                    color: "#dce2f2"
+                    font.pixelSize: 16
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
+                    textFormat: Text.PlainText
+                }
                 activeFocusOnTab: count > 0
                 boundsBehavior: Flickable.StopAtBounds
                 keyNavigationEnabled: true
@@ -263,6 +280,7 @@ Rectangle {
                     accent: panel.accent
                     available: panel.player.connected && !panel.player.busy
                     canQueue: !!entry.videoId
+                    canStartRadio: !!entry.videoId
                     highlighted: results.activeFocus && results.currentIndex === index
                     actionLabel: qsTr("Adicionar à fila")
                     detail: [entry.subtitle, panel.kindLabel(entry.kind)].filter(Boolean).join(" · ")
@@ -271,6 +289,7 @@ Rectangle {
                         panel.openItem(entry)
                     }
                     onSecondaryAction: panel.player.addTrack(entry.videoId)
+                    onRadioRequested: panel.player.startRadio(entry.videoId)
                 }
             }
 
@@ -286,6 +305,7 @@ Rectangle {
                 visible: results.count === 0 && panel.player.connected && !panel.player.loading
                     && panel.player.browserError.length === 0
                 text: panel.hasCollection ? qsTr("Nenhuma faixa disponível.")
+                    : panel.home ? qsTr("Nenhuma recomendação disponível.")
                     : panel.searching && panel.player.query.length === 0 ? qsTr("O que você quer ouvir?")
                     : panel.player.section === "history" ? qsTr("Nenhuma reprodução registrada.")
                     : qsTr("Nenhum resultado.")
