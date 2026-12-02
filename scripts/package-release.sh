@@ -29,6 +29,7 @@ cmake --install "$work_dir/build" --prefix "$stage"
 app_version=$(QT_QPA_PLATFORM=offscreen "$stage/bin/quickmusic" --version)
 backend_version=$("$stage/bin/quickmusic-runtime/muse-backend" --version)
 cmp "$source_dir/LICENSE" "$stage/share/licenses/quickmusic/LICENSE"
+cmp "$source_dir/ARTWORK.md" "$stage/share/licenses/quickmusic/ARTWORK.md"
 cmp "$backend_dir/LICENSE" "$stage/bin/quickmusic-runtime/LICENSE"
 
 if [[ ! $app_version =~ ^QuickMusic\ ([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then

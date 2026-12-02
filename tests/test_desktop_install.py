@@ -39,9 +39,10 @@ class DesktopInstallTest(unittest.TestCase):
         assets.mkdir(parents=True)
         for name in ("quickmusic.desktop", "quickmusic.png"):
             shutil.copy2(SOURCE / "assets" / name, assets / name)
-        self.license = self.archive / "share/licenses/quickmusic/LICENSE"
-        self.license.parent.mkdir(parents=True)
-        shutil.copy2(SOURCE / "LICENSE", self.license)
+        self.license_dir = self.archive / "share/licenses/quickmusic"
+        self.license_dir.mkdir(parents=True)
+        for name in ("LICENSE", "ARTWORK.md"):
+            shutil.copy2(SOURCE / name, self.license_dir / name)
         launcher = self.archive / "bin/quickmusic"
         launcher.write_text('#!/bin/sh\nprintf "%s\\n" "$0" > "$QUICKMUSIC_TEST_LAUNCHED"\n')
         launcher.chmod(0o755)
@@ -73,7 +74,8 @@ class DesktopInstallTest(unittest.TestCase):
             self.assertTrue(os.access(installed / "bin" / binary, os.X_OK))
         license_path = installed / "bin/quickmusic-runtime/LICENSE"
         self.assertEqual(license_path.read_text(), "Test backend license\n")
-        self.assertEqual((installed / "LICENSE").read_bytes(), self.license.read_bytes())
+        for name in ("LICENSE", "ARTWORK.md"):
+            self.assertEqual((installed / name).read_bytes(), (self.license_dir / name).read_bytes())
         desktop_entry = self.data_dir / "applications/quickmusic.desktop"
         icon = self.data_dir / "icons/hicolor/scalable/apps/quickmusic.png"
         self.assertEqual(desktop_entry.resolve(), installed / "quickmusic.desktop")
@@ -116,9 +118,13 @@ class DesktopInstallTest(unittest.TestCase):
         self.assertFalse((self.data_dir / "quickmusic-installation").exists())
         self.assertFalse((self.data_dir / "icons/hicolor/scalable/apps/quickmusic.png").is_symlink())
 
-    def test_installation_requires_the_quickmusic_license(self):
-        self.license.unlink()
-        result = self.run_installer(self.installer, check=False)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("extract the complete QuickMusic archive", result.stderr)
-        self.assertFalse((self.data_dir / "quickmusic-installation").exists())
+    def test_installation_requires_license_and_artwork_notices(self):
+        for name in ("LICENSE", "ARTWORK.md"):
+            with self.subTest(name=name):
+                path = self.license_dir / name
+                path.unlink()
+                result = self.run_installer(self.installer, check=False)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("extract the complete QuickMusic archive", result.stderr)
+                self.assertFalse((self.data_dir / "quickmusic-installation").exists())
+                shutil.copy2(SOURCE / name, path)

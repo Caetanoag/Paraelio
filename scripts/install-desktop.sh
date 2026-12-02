@@ -38,7 +38,8 @@ remove_files() {
     rm -f -- "$install_dir/bin/quickmusic" \
         "$install_dir/bin/quickmusic-runtime/muse-backend" \
         "$install_dir/bin/quickmusic-runtime/LICENSE" \
-        "$install_dir/LICENSE" "$install_dir/quickmusic.desktop" "$install_dir/quickmusic.png"
+        "$install_dir/LICENSE" "$install_dir/ARTWORK.md" \
+        "$install_dir/quickmusic.desktop" "$install_dir/quickmusic.png"
     for dir in "$install_dir/bin/quickmusic-runtime" "$install_dir/bin"; do
         if [ -d "$dir" ]; then
             rmdir --ignore-fail-on-non-empty -- "$dir"
@@ -63,9 +64,10 @@ fi
 
 archive_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 runtime=$archive_dir/bin/quickmusic-runtime
-license=$archive_dir/share/licenses/quickmusic/LICENSE
+license_dir=$archive_dir/share/licenses/quickmusic
 [ -x "$archive_dir/bin/quickmusic" ] && [ -x "$runtime/muse-backend" ] \
-    && [ -s "$license" ] && [ -s "$runtime/LICENSE" ] \
+    && [ -s "$license_dir/LICENSE" ] && [ -s "$license_dir/ARTWORK.md" ] \
+    && [ -s "$runtime/LICENSE" ] \
     || fail 'extract the complete QuickMusic archive before installing'
 
 mkdir -p -- "$data_dir"
@@ -75,7 +77,7 @@ trap 'exit 1' HUP INT TERM
 install -D -m 755 -- "$archive_dir/bin/quickmusic" "$install_dir/bin/quickmusic"
 install -D -m 755 -- "$runtime/muse-backend" "$install_dir/bin/quickmusic-runtime/muse-backend"
 install -m 644 -- "$runtime/LICENSE" "$install_dir/bin/quickmusic-runtime/LICENSE"
-install -m 644 -- "$license" "$install_dir/LICENSE"
+install -m 644 -- "$license_dir/LICENSE" "$license_dir/ARTWORK.md" "$install_dir/"
 install -m 644 -- "$archive_dir/share/quickmusic/quickmusic.desktop" "$install_dir/quickmusic.desktop"
 install -m 644 -- "$archive_dir/share/quickmusic/quickmusic.png" "$install_dir/quickmusic.png"
 
