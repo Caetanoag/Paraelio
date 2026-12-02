@@ -101,11 +101,11 @@ without running backend commands or editing configuration files.
 | Owner | QuickMusic |
 | Branch | `feature-playlist-lifecycle` |
 | Dependencies | 04 |
-| Implementation | Planned |
+| Implementation | Implemented (live verification pending) |
 | Merge | Pending |
 
-- [ ] Create private playlists, rename them, and confirm deletion in the GUI.
-- [ ] Refresh the library after a change and surface permission errors.
+- [x] Create private playlists, rename them, and confirm deletion in the GUI.
+- [x] Refresh the library after a change and surface permission errors.
 
 ### 07 — Playlist Tracks
 

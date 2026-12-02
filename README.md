@@ -64,7 +64,7 @@ cmake --build build
 
 Use this build with a separately running `muse-backend` service.
 
-Build with Qt Test to check account handling, discovery, and recovery
+Build with Qt Test to check account handling, playlists, discovery, and recovery
 against simulated backend replies. Discovery and recovery tests require a
 local Unix socket.
 
@@ -239,3 +239,15 @@ Open **Conta** to check the session, switch accounts, or sign out locally.
 An expired session offers **Entrar novamente**. Browser sign-in stays active
 after you sign out of QuickMusic. If a switch fails, the previous session
 remains available.
+
+## Manage playlists
+
+Open **Biblioteca → Playlists** and choose **Criar playlist** to add a private
+playlist. On a playlist row, choose **Gerenciar playlist** to rename or delete
+it. Playlists saved from other accounts appear as read-only. Deletion sends a
+request only after you choose **Confirmar exclusão**.
+
+QuickMusic refreshes the library after each change. If the server does not
+confirm an operation, check the refreshed list before trying again. Use
+**Atualizar playlists** if the library could not be refreshed or still shows
+the old result.

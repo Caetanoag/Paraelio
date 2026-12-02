@@ -2,6 +2,7 @@
 
 #include "AccountController.h"
 #include "Artwork.h"
+#include "PlaylistController.h"
 #include "SocketClient.h"
 
 #include <QElapsedTimer>
@@ -38,6 +39,7 @@ class PlayerController final : public QObject
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged FINAL)
     Q_PROPERTY(bool accountMissing READ accountMissing NOTIFY accountChanged FINAL)
     Q_PROPERTY(AccountController *account READ account CONSTANT FINAL)
+    Q_PROPERTY(PlaylistController *playlists READ playlists CONSTANT FINAL)
 
     Q_PROPERTY(QString section READ section NOTIFY browserChanged FINAL)
     Q_PROPERTY(QString category READ category NOTIFY browserChanged FINAL)
@@ -74,6 +76,7 @@ public:
     bool busy() const { return m_busy; }
     bool accountMissing() const { return m_account.status() == AccountController::SignedOut; }
     AccountController *account() { return &m_account; }
+    PlaylistController *playlists() { return &m_playlists; }
 
     QString section() const { return m_section; }
     QString category() const { return m_category; }
@@ -139,6 +142,7 @@ private:
     void applyStatus(const QJsonObject &status);
     bool applyQueue(const QJsonObject &queue);
     void reloadAccountViews();
+    void applyPlaylistLibrary(const QJsonArray &playlists);
     void submit(const QString &command, const QJsonObject &args = {}, const QString &success = {});
     void enqueueTracks(const QJsonArray &tracks, bool play);
     void submitBatch(qsizetype index, bool play);
@@ -152,6 +156,7 @@ private:
 
     SocketClient m_client;
     AccountController m_account;
+    PlaylistController m_playlists;
     Artwork m_artwork;
     QProcess m_backend;
     QString m_backendPath;
