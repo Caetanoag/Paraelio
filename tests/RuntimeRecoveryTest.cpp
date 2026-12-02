@@ -74,7 +74,8 @@ private:
                 ? QJsonDocument::fromJson(file.readAll()).object()
                 : QJsonObject{{"playback", QJsonObject{{"autoplay", true},
                                                          {"sync_history_to_youtube_music", true}}},
-                              {"mpris", QJsonObject{{"enabled", true}}}};
+                              {"mpris", QJsonObject{{"enabled", true}}},
+                              {"cache", QJsonObject{{"enabled", true}}}};
             respond(socket, QJsonObject{{"settings", settings}});
         } else if (command == "config_update" && !settingsPath.isEmpty()) {
             QSaveFile file(settingsPath);
@@ -84,6 +85,8 @@ private:
                 respond(socket, QJsonObject{{"restart_required", true}});
             else
                 socket->disconnectFromServer();
+        } else if (command == "cache_status") {
+            respond(socket, QJsonObject{{"file_count", 0}, {"total_bytes", 0}});
         } else {
             respond(socket, QJsonValue::Null);
         }
@@ -118,21 +121,24 @@ private slots:
         const auto original = player.track().value("videoId").toString();
         QVERIFY(!original.isEmpty());
         preferences->load();
-        QTRY_VERIFY(preferences->loaded());
+        QTRY_VERIFY(preferences->loaded() && !preferences->busy());
         QVERIFY(preferences->autoplay());
         QVERIFY(preferences->syncHistory());
         QVERIFY(preferences->mpris());
+        QVERIFY(preferences->cacheEnabled());
 
-        preferences->save(false, false, false);
+        preferences->save(false, false, false, false);
         QTRY_VERIFY(preferences->restartRequired());
         QCOMPARE(player.track().value("videoId").toString(), original);
         preferences->restartBackend();
-        QTRY_VERIFY(player.connected() && preferences->loaded() && !preferences->restartRequired());
+        QTRY_VERIFY(player.connected() && preferences->loaded() && !preferences->busy()
+                    && !preferences->restartRequired());
         QVERIFY(preferences->managed());
         QVERIFY(player.track().value("videoId").toString() != original);
         QVERIFY(!preferences->autoplay());
         QVERIFY(!preferences->syncHistory());
         QVERIFY(!preferences->mpris());
+        QVERIFY(!preferences->cacheEnabled());
 
         QSignalSpy finished(&player, &PlayerController::shutdownFinished);
         player.shutdown();
@@ -201,8 +207,8 @@ private slots:
         QVERIFY(!player.preferences()->managed());
         auto *preferences = player.preferences();
         preferences->load();
-        QTRY_VERIFY(preferences->loaded());
-        preferences->save(false, false, false);
+        QTRY_VERIFY(preferences->loaded() && !preferences->busy());
+        preferences->save(false, false, false, false);
         QTRY_VERIFY(preferences->restartRequired());
         preferences->restartBackend();
         QVERIFY(player.connected());

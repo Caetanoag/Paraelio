@@ -1,5 +1,6 @@
 #include "PreferencesController.h"
 
+#include <QLocale>
 #include <utility>
 
 PreferencesController::PreferencesController(Request request, std::function<bool()> restart)
@@ -9,7 +10,8 @@ PreferencesController::PreferencesController(Request request, std::function<bool
 
 bool PreferencesController::Values::operator==(const Values &other) const
 {
-    return autoplay == other.autoplay && syncHistory == other.syncHistory && mpris == other.mpris;
+    return autoplay == other.autoplay && syncHistory == other.syncHistory && mpris == other.mpris
+        && cacheEnabled == other.cacheEnabled;
 }
 
 std::optional<PreferencesController::Values> PreferencesController::parse(const QJsonValue &reply)
@@ -19,9 +21,10 @@ std::optional<PreferencesController::Values> PreferencesController::parse(const 
     const auto autoplay = playback.value("autoplay");
     const auto syncHistory = playback.value("sync_history_to_youtube_music");
     const auto mpris = settings.value("mpris").toObject().value("enabled");
-    if (!autoplay.isBool() || !syncHistory.isBool() || !mpris.isBool())
+    const auto cacheEnabled = settings.value("cache").toObject().value("enabled");
+    if (!autoplay.isBool() || !syncHistory.isBool() || !mpris.isBool() || !cacheEnabled.isBool())
         return std::nullopt;
-    return Values{autoplay.toBool(), syncHistory.toBool(), mpris.toBool()};
+    return Values{autoplay.toBool(), syncHistory.toBool(), mpris.toBool(), cacheEnabled.toBool()};
 }
 
 void PreferencesController::setConnection(bool connected, bool managed, const QString &instance)
@@ -42,8 +45,12 @@ void PreferencesController::setConnection(bool connected, bool managed, const QS
 
     ++m_generation;
     m_loaded = false;
+    m_cacheUsage.clear();
+    m_hasCachedFiles = false;
     if (m_state == Saving)
         m_checkSave = true;
+    if (m_state == ClearingCache)
+        m_cacheMessage = tr("O backend não confirmou a limpeza do cache.");
     if (m_state != Restarting || connected)
         m_state = Idle;
     if (connected && (m_requestedSettings || m_checkSave || m_checkRestart))
@@ -71,12 +78,11 @@ void PreferencesController::load()
     m_request("config_get", {}, [this, generation](const SocketClient::Reply &reply) {
         if (generation != m_generation)
             return;
-        m_state = Idle;
         const auto settings = reply ? parse(reply.data) : std::nullopt;
         m_loaded = settings.has_value();
         if (!settings) {
             m_message = tr("Não foi possível ler as preferências. Tente carregar novamente.");
-            emit changed();
+            readCacheUsage();
             return;
         }
         m_values = *settings;
@@ -100,11 +106,11 @@ void PreferencesController::load()
             m_message = m_pendingRestart ? savedMessage() : QString{};
         }
         emit valuesChanged();
-        emit changed();
+        readCacheUsage();
     });
 }
 
-void PreferencesController::save(bool autoplay, bool syncHistory, bool mpris)
+void PreferencesController::save(bool autoplay, bool syncHistory, bool mpris, bool cacheEnabled)
 {
     if (!m_connected || !m_loaded || busy())
         return;
@@ -118,10 +124,12 @@ void PreferencesController::save(bool autoplay, bool syncHistory, bool mpris)
         settings.insert("playback", playback);
     if (mpris != m_values.mpris)
         settings.insert("mpris", QJsonObject{{"enabled", mpris}});
+    if (cacheEnabled != m_values.cacheEnabled)
+        settings.insert("cache", QJsonObject{{"enabled", cacheEnabled}});
     if (settings.isEmpty())
         return;
 
-    m_expected = {autoplay, syncHistory, mpris};
+    m_expected = {autoplay, syncHistory, mpris, cacheEnabled};
     m_state = Saving;
     m_message = tr("Salvando preferências…");
     const auto generation = ++m_generation;
@@ -144,6 +152,55 @@ void PreferencesController::save(bool autoplay, bool syncHistory, bool mpris)
             return;
         }
         emit changed();
+    });
+}
+
+void PreferencesController::refreshCacheUsage()
+{
+    if (!m_connected || busy())
+        return;
+    m_cacheMessage.clear();
+    readCacheUsage();
+}
+
+void PreferencesController::readCacheUsage()
+{
+    m_state = ReadingCache;
+    m_cacheUsage.clear();
+    const auto generation = ++m_generation;
+    emit changed();
+    m_request("cache_status", {}, [this, generation](const SocketClient::Reply &reply) {
+        if (generation != m_generation)
+            return;
+        m_state = Idle;
+        const auto data = reply.data.toObject();
+        const auto files = data.value("file_count").toInteger(-1);
+        const auto bytes = data.value("total_bytes").toInteger(-1);
+        m_hasCachedFiles = reply && files > 0 && bytes >= 0;
+        m_cacheUsage = reply && files >= 0 && bytes >= 0
+            ? QLocale().formattedDataSize(bytes) : QString{};
+        emit changed();
+    });
+}
+
+void PreferencesController::clearCache()
+{
+    if (!canClearCache())
+        return;
+    m_state = ClearingCache;
+    m_cacheMessage = tr("Limpando o cache de áudio…");
+    const auto generation = ++m_generation;
+    emit changed();
+    m_request("cache_clear", {{"confirm", true}}, [this, generation](const SocketClient::Reply &reply) {
+        if (generation != m_generation)
+            return;
+        const auto removed = reply.data.toObject().value("removed_files").toInteger(-1);
+        if (reply && removed >= 0)
+            m_cacheMessage = removed == 0 ? tr("Nenhum arquivo foi removido.") : tr("Limpeza concluída.");
+        else
+            m_cacheMessage = tr("O backend não confirmou a limpeza do cache.");
+        // Even an unsuccessful response may follow a partial cleanup.
+        readCacheUsage();
     });
 }
 

@@ -356,13 +356,17 @@ After feature 08, reuse its settings and restart behavior for cache
 enablement. Use `cache_status` for usage and `cache_clear` for a confirmed
 clear.
 
+The Preferences dialog displays cached audio size and can refresh it on
+demand. Clear requests require a separate confirmation. QuickMusic checks
+usage again after success, rejection, or a lost reply.
+
 ### Acceptance Criteria
 
-- [ ] Display usage from the backend and persist the enabled setting.
+- [x] Display usage from the backend and persist the enabled setting.
   Apply changes through the preferences flow.
-- [ ] Confirm before clearing cached audio. Cancelling preserves the cache.
+- [x] Confirm before clearing cached audio. Cancelling preserves the cache.
   On success the UI refreshes usage and preserves session and settings.
-- [ ] Cover cancellation, a failed clear, and usage refresh after success.
+- [x] Cover cancellation, a failed clear, and usage refresh after success.
 
 ### Out of Scope
 
@@ -370,7 +374,20 @@ Offline playback and per-track cache controls.
 
 ### Verification Results
 
-<!-- Record executed checks and unresolved limitations. -->
+- The Release build, QML lint, offscreen startup, and seven Python tests passed.
+- All five CTest targets passed. Tests cover cancelling without sending a
+  request, reconciling usage after success or failure, rejecting invalid
+  usage, and preserving unsaved edits while clearing. The runtime test
+  verifies the cache setting across a managed process restart.
+- A real Muse Backend in an isolated profile reported the size of two
+  seeded cache entries, rejected a clear without confirmation, and deleted
+  the entries after confirmation. This passed with caching enabled and
+  after restart with caching disabled. The queue and files for the saved
+  session, synthetic sign-in, and configuration were unchanged by clearing.
+
+### Screenshot
+
+![Audio cache setting and usage in QuickMusic Preferences](https://raw.githubusercontent.com/Caetanoag/quickmusic/0fd1681bbbf295cb1b0d644138d86dd93684bf6a/docs/images/audio-cache-preferences.png)
 
 ## PR 11 — Discovery UI
 

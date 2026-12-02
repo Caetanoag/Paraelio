@@ -155,7 +155,10 @@ PlayerController::PlayerController(const QString &socketPath, const QString &bac
           m_client.request(command, args, std::move(callback));
       }),
       m_preferences([this](const QString &command, const QJsonObject &args, SocketClient::Callback callback) {
-          m_client.request(command, args, std::move(callback));
+          if (command == "cache_status")
+              m_client.request(command, args, std::move(callback), SnapshotTimeout);
+          else
+              m_client.request(command, args, std::move(callback));
       }, [this] { return restartManagedBackend(); }),
       m_artwork(), m_backendPath(backendPath)
 {
