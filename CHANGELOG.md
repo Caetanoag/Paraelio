@@ -16,6 +16,12 @@
   unavailable at startup. It reconnects after interruptions and shuts down
   the process it started when the window closes. Use `--socket` to select
   a specific backend instance.
+- Browse personalized recommendations from the Home page, open supported
+  collections, and start a radio from a track. Failed or empty radio lookups
+  leave the current playback queue intact.
+- Publish a versioned Linux x86_64 archive from a QuickMusic version tag.
+  Each build bundles the latest Muse Backend from `main`, records both source
+  revisions, and includes a SHA-256 checksum.
 - Shell, Python, and C++ installers for per-user and system-wide installations.
   Use `--check` to verify the installed executables and backend license.
 
