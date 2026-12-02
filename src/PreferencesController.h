@@ -20,6 +20,7 @@ class PreferencesController final : public QObject
     Q_PROPERTY(bool autoplay READ autoplay NOTIFY valuesChanged FINAL)
     Q_PROPERTY(bool syncHistory READ syncHistory NOTIFY valuesChanged FINAL)
     Q_PROPERTY(bool mpris READ mpris NOTIFY valuesChanged FINAL)
+    Q_PROPERTY(bool cacheEnabled READ cacheEnabled NOTIFY valuesChanged FINAL)
 
 public:
     using Request = std::function<void(const QString &, const QJsonObject &, SocketClient::Callback)>;
@@ -35,9 +36,10 @@ public:
     bool autoplay() const { return m_values.autoplay; }
     bool syncHistory() const { return m_values.syncHistory; }
     bool mpris() const { return m_values.mpris; }
+    bool cacheEnabled() const { return m_values.cacheEnabled; }
 
     Q_INVOKABLE void load();
-    Q_INVOKABLE void save(bool autoplay, bool syncHistory, bool mpris);
+    Q_INVOKABLE void save(bool autoplay, bool syncHistory, bool mpris, bool cacheEnabled);
     Q_INVOKABLE void restartBackend();
 
 signals:
@@ -49,6 +51,7 @@ private:
         bool autoplay = false;
         bool syncHistory = false;
         bool mpris = false;
+        bool cacheEnabled = false;
         bool operator==(const Values &other) const;
     };
     enum State { Idle, Loading, Saving, Restarting };

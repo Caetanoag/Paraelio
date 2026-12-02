@@ -9,7 +9,8 @@ PreferencesController::PreferencesController(Request request, std::function<bool
 
 bool PreferencesController::Values::operator==(const Values &other) const
 {
-    return autoplay == other.autoplay && syncHistory == other.syncHistory && mpris == other.mpris;
+    return autoplay == other.autoplay && syncHistory == other.syncHistory && mpris == other.mpris
+        && cacheEnabled == other.cacheEnabled;
 }
 
 std::optional<PreferencesController::Values> PreferencesController::parse(const QJsonValue &reply)
@@ -19,9 +20,10 @@ std::optional<PreferencesController::Values> PreferencesController::parse(const 
     const auto autoplay = playback.value("autoplay");
     const auto syncHistory = playback.value("sync_history_to_youtube_music");
     const auto mpris = settings.value("mpris").toObject().value("enabled");
-    if (!autoplay.isBool() || !syncHistory.isBool() || !mpris.isBool())
+    const auto cacheEnabled = settings.value("cache").toObject().value("enabled");
+    if (!autoplay.isBool() || !syncHistory.isBool() || !mpris.isBool() || !cacheEnabled.isBool())
         return std::nullopt;
-    return Values{autoplay.toBool(), syncHistory.toBool(), mpris.toBool()};
+    return Values{autoplay.toBool(), syncHistory.toBool(), mpris.toBool(), cacheEnabled.toBool()};
 }
 
 void PreferencesController::setConnection(bool connected, bool managed, const QString &instance)
@@ -104,7 +106,7 @@ void PreferencesController::load()
     });
 }
 
-void PreferencesController::save(bool autoplay, bool syncHistory, bool mpris)
+void PreferencesController::save(bool autoplay, bool syncHistory, bool mpris, bool cacheEnabled)
 {
     if (!m_connected || !m_loaded || busy())
         return;
@@ -118,10 +120,12 @@ void PreferencesController::save(bool autoplay, bool syncHistory, bool mpris)
         settings.insert("playback", playback);
     if (mpris != m_values.mpris)
         settings.insert("mpris", QJsonObject{{"enabled", mpris}});
+    if (cacheEnabled != m_values.cacheEnabled)
+        settings.insert("cache", QJsonObject{{"enabled", cacheEnabled}});
     if (settings.isEmpty())
         return;
 
-    m_expected = {autoplay, syncHistory, mpris};
+    m_expected = {autoplay, syncHistory, mpris, cacheEnabled};
     m_state = Saving;
     m_message = tr("Salvando preferências…");
     const auto generation = ++m_generation;

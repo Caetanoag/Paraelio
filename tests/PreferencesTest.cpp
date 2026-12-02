@@ -7,10 +7,11 @@
 #include <utility>
 
 namespace {
-QJsonObject settings(bool autoplay, bool syncHistory, bool mpris)
+QJsonObject settings(bool autoplay, bool syncHistory, bool mpris, bool cacheEnabled)
 {
     return {{"playback", QJsonObject{{"autoplay", autoplay}, {"sync_history_to_youtube_music", syncHistory}}},
-            {"mpris", QJsonObject{{"enabled", mpris}}}};
+            {"mpris", QJsonObject{{"enabled", mpris}}},
+            {"cache", QJsonObject{{"enabled", cacheEnabled}}}};
 }
 
 struct Backend {
@@ -39,10 +40,11 @@ struct Backend {
         std::exchange(callback, {})(reply);
     }
 
-    void returnSettings(bool autoplay, bool syncHistory, bool mpris)
+    void returnSettings(bool autoplay, bool syncHistory, bool mpris, bool cacheEnabled = true)
     {
         QCOMPARE(command, QString("config_get"));
-        respond({SocketClient::Reply::None, QJsonObject{{"settings", settings(autoplay, syncHistory, mpris)}}, {}});
+        respond({SocketClient::Reply::None,
+                 QJsonObject{{"settings", settings(autoplay, syncHistory, mpris, cacheEnabled)}}, {}});
     }
 
     void returnSaved()
@@ -82,7 +84,7 @@ private slots:
         backend.respond({SocketClient::Reply::None, QJsonObject{{"settings", QJsonObject{}}}, {}});
         QVERIFY(!prefs.loaded());
         QVERIFY(!prefs.message().isEmpty());
-        prefs.save(true, true, true);
+        prefs.save(true, true, true, true);
         QCOMPARE(backend.requests, 1);
 
         prefs.load();
@@ -100,10 +102,10 @@ private slots:
         prefs.setConnection(true, false, "external");
         prefs.load();
         backend.returnSettings(true, true, true);
-        prefs.save(true, true, true);
+        prefs.save(true, true, true, true);
         QCOMPARE(backend.requests, 1);
 
-        prefs.save(true, false, false);
+        prefs.save(true, false, false, true);
         const QJsonObject expected{{"settings", QJsonObject{
             {"playback", QJsonObject{{"sync_history_to_youtube_music", false}}},
             {"mpris", QJsonObject{{"enabled", false}}}}}};
@@ -117,6 +119,24 @@ private slots:
         QCOMPARE(backend.restarts, 0);
     }
 
+    void savesOnlyTheCacheOptionUsingTheExistingRestartContract()
+    {
+        Backend backend;
+        auto &prefs = backend.preferences;
+        prefs.setConnection(true, false, "external");
+        prefs.load();
+        backend.returnSettings(true, false, true);
+        QVERIFY(prefs.cacheEnabled());
+
+        prefs.save(true, false, true, false);
+        const QJsonObject expected{{"settings", QJsonObject{{"cache", QJsonObject{{"enabled", false}}}}}};
+        QCOMPARE(backend.args, expected);
+        backend.returnSaved();
+        QVERIFY(!prefs.cacheEnabled());
+        QVERIFY(prefs.restartRequired());
+        QVERIFY(prefs.message().contains("serviço externo"));
+    }
+
     void reportsSaveRejectionAndReadsBackLostReply()
     {
         Backend backend;
@@ -124,7 +144,7 @@ private slots:
         prefs.setConnection(true, true, "owned");
         prefs.load();
         backend.returnSettings(true, true, true);
-        prefs.save(false, true, true);
+        prefs.save(false, true, true, true);
         backend.respond({SocketClient::Reply::Backend, {}, "private backend diagnostic"});
         QVERIFY(prefs.autoplay());
         QVERIFY(prefs.loaded());
@@ -132,10 +152,10 @@ private slots:
         QVERIFY(!prefs.message().contains("private backend diagnostic"));
         QVERIFY(!prefs.message().isEmpty());
 
-        prefs.save(false, true, true);
+        prefs.save(false, true, true, true);
         backend.respond({SocketClient::Reply::Transport, {}, {}});
         QVERIFY(prefs.busy());
-        prefs.save(false, true, true);
+        prefs.save(false, true, true, true);
         QCOMPARE(backend.requests, 4);
         backend.returnSettings(false, true, true);
         QVERIFY(!prefs.autoplay());
@@ -148,10 +168,12 @@ private slots:
         QTest::addColumn<QString>("instance");
         QTest::addColumn<bool>("autoplay");
         QTest::addColumn<bool>("applied");
-        QTest::newRow("matching") << true << QString("replacement") << false << true;
-        QTest::newRow("different-settings") << true << QString("replacement") << true << false;
-        QTest::newRow("same-instance") << true << QString("owned") << false << false;
-        QTest::newRow("external-takeover") << false << QString("external") << false << false;
+        QTest::addColumn<bool>("cacheEnabled");
+        QTest::newRow("matching") << true << QString("replacement") << false << true << false;
+        QTest::newRow("different-settings") << true << QString("replacement") << true << false << false;
+        QTest::newRow("different-cache-setting") << true << QString("replacement") << false << false << true;
+        QTest::newRow("same-instance") << true << QString("owned") << false << false << false;
+        QTest::newRow("external-takeover") << false << QString("external") << false << false << false;
     }
 
     void checksNewOwnedInstanceAndSavedValues()
@@ -160,12 +182,13 @@ private slots:
         QFETCH(QString, instance);
         QFETCH(bool, autoplay);
         QFETCH(bool, applied);
+        QFETCH(bool, cacheEnabled);
         Backend backend;
         auto &prefs = backend.preferences;
         prefs.setConnection(true, true, "owned");
         prefs.load();
         backend.returnSettings(true, true, true);
-        prefs.save(false, true, true);
+        prefs.save(false, true, true, false);
         backend.returnSaved();
         prefs.restartBackend();
         QCOMPARE(backend.restarts, 1);
@@ -173,7 +196,7 @@ private slots:
         QVERIFY(!prefs.connected());
         prefs.setConnection(true, managed, instance);
         QVERIFY(prefs.busy());
-        backend.returnSettings(autoplay, true, true);
+        backend.returnSettings(autoplay, true, true, cacheEnabled);
         QVERIFY(prefs.connected());
         QVERIFY(prefs.loaded());
         QVERIFY(!prefs.busy());

@@ -8,11 +8,13 @@ Dialog {
 
     required property PreferencesController preferences
     required property color accent
-    readonly property bool editable: preferences.connected && preferences.loaded && !preferences.busy
+    readonly property bool editable: preferences.connected && preferences.loaded
+        && !preferences.busy
     readonly property bool dirty: autoplay.checked !== preferences.autoplay
         || syncHistory.checked !== preferences.syncHistory || mpris.checked !== preferences.mpris
+        || cacheEnabled.checked !== preferences.cacheEnabled
 
-    title: qsTr("Preferências de reprodução")
+    title: qsTr("Preferências")
     modal: true
     focus: true
     padding: 21
@@ -37,6 +39,7 @@ Dialog {
         autoplay.checked = preferences.autoplay
         syncHistory.checked = preferences.syncHistory
         mpris.checked = preferences.mpris
+        cacheEnabled.checked = preferences.cacheEnabled
     }
 
     onOpened: {
@@ -71,6 +74,11 @@ Dialog {
                 id: mpris
                 Layout.fillWidth: true
                 text: qsTr("Controles de mídia do sistema (MPRIS)")
+            }
+            CheckBox {
+                id: cacheEnabled
+                Layout.fillWidth: true
+                text: qsTr("Usar cache de áudio")
             }
         }
 
@@ -107,7 +115,8 @@ Dialog {
                 emphasized: enabled
                 accent: dialog.accent
                 enabled: dialog.editable && dialog.dirty
-                onClicked: dialog.preferences.save(autoplay.checked, syncHistory.checked, mpris.checked)
+                onClicked: dialog.preferences.save(autoplay.checked, syncHistory.checked, mpris.checked,
+                                                   cacheEnabled.checked)
             }
             ActionButton {
                 text: qsTr("Reiniciar e aplicar")
