@@ -1,3 +1,4 @@
+#include "Appearance.h"
 #include "PlayerController.h"
 
 #include <QCommandLineParser>
@@ -35,15 +36,18 @@ int main(int argc, char *argv[])
     if (!parser.isSet(socketOption))
         backendPath = QDir(app.applicationDirPath()).filePath(QStringLiteral(QUICKMUSIC_BACKEND_PATH));
 #endif
+    Appearance appearance;
     PlayerController controller(parser.value(socketOption), backendPath);
     app.setQuitOnLastWindowClosed(false);
     QObject::connect(&app, &QGuiApplication::lastWindowClosed, &controller, &PlayerController::shutdown);
     QObject::connect(&controller, &PlayerController::shutdownFinished, &app, &QCoreApplication::quit,
                      Qt::QueuedConnection);
     QQmlEngine::setObjectOwnership(&controller, QQmlEngine::CppOwnership);
+    QQmlEngine::setObjectOwnership(&appearance, QQmlEngine::CppOwnership);
     QQmlApplicationEngine engine;
     engine.addImageProvider("artwork", controller.createArtworkProvider());
     engine.setInitialProperties({{"player", QVariant::fromValue(&controller)},
+                                 {"appearance", QVariant::fromValue(&appearance)},
                                  {"startFullscreen", parser.isSet(fullscreenOption)}});
     engine.loadFromModule("QuickMusic", "Main");
     if (engine.rootObjects().isEmpty())

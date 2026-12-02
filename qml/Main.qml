@@ -9,11 +9,12 @@ ApplicationWindow {
     id: window
 
     required property PlayerController player
+    required property Appearance appearance
     required property bool startFullscreen
     readonly property bool onStage: player.section === "now"
     readonly property bool fullScreen: visibility === Window.FullScreen
     property bool restoreMaximized: false
-    property color accent: player.accent
+    property color accent: Theme.color("accent", player.accent)
     property string noticeMessage
     property bool onboardingShown: false
 
@@ -22,8 +23,8 @@ ApplicationWindow {
     height: 760
     minimumWidth: 520
     minimumHeight: 510
-    visible: true
-    color: "#0a0a11"
+    visible: false
+    color: Theme.color("background", "#0a0a11")
     font.family: "Noto Sans"
 
     Behavior on accent { ColorAnimation { duration: 240; easing.type: Easing.OutCubic } }
@@ -54,8 +55,24 @@ ApplicationWindow {
     }
 
     Component.onCompleted: {
+        Theme.colors = appearance.colors
+        if (Theme.active) {
+            palette.window = Theme.colors.surface
+            palette.windowText = Theme.colors.foreground
+            palette.base = Theme.colors.input
+            palette.text = Theme.colors.foreground
+            palette.button = Theme.colors.surface
+            palette.buttonText = Theme.colors.foreground
+            palette.mid = Theme.colors.border
+            palette.highlight = Theme.colors.accent
+            palette.highlightedText = Theme.inkOn(Theme.colors.accent)
+            palette.toolTipBase = Theme.colors.surface
+            palette.toolTipText = Theme.colors.foreground
+        }
         if (startFullscreen)
             showFullScreen()
+        else
+            show()
         player.start()
     }
 
@@ -106,9 +123,9 @@ ApplicationWindow {
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
-                GradientStop { position: 0; color: "#141626" }
-                GradientStop { position: 0.66; color: "#100f1c" }
-                GradientStop { position: 1; color: "#0a0a11" }
+                GradientStop { position: 0; color: Theme.color("surface", "#141626") }
+                GradientStop { position: 0.66; color: Theme.color("input", "#100f1c") }
+                GradientStop { position: 1; color: Theme.color("background", "#0a0a11") }
             }
         }
 
@@ -162,13 +179,13 @@ ApplicationWindow {
             blurMax: 64
             saturation: -0.48
             visible: opacity > 0
-            opacity: backdrop.status === Image.Ready ? 0.39 : 0
+            opacity: backdrop.status === Image.Ready ? (Theme.active ? 0.14 : 0.39) : 0
             Behavior on opacity { NumberAnimation { duration: 240 } }
         }
 
         Rectangle {
             anchors.fill: parent
-            color: "#26050810"
+            color: Theme.color("background", "#26050810")
             visible: backdrop.status === Image.Ready
         }
     }
@@ -190,7 +207,7 @@ ApplicationWindow {
 
                 Glyph {
                     name: "now"
-                    color: "#ccd6ef"
+                    color: Theme.color("foreground", "#ccd6ef")
                     Layout.preferredWidth: 26
                     Layout.preferredHeight: 26
                 }
@@ -198,7 +215,7 @@ ApplicationWindow {
                 Text {
                     visible: window.width >= 700
                     text: "QuickMusic"
-                    color: "#f5f6ff"
+                    color: Theme.color("foreground", "#f5f6ff")
                     font.pixelSize: 18
                     font.weight: Font.DemiBold
                 }
@@ -209,8 +226,8 @@ ApplicationWindow {
                 width: navigation.implicitWidth + 12
                 height: navigation.implicitHeight + 10
                 radius: height / 2
-                color: "#a4141421"
-                border.color: "#26ffffff"
+                color: Theme.color("surface", "#a4141421")
+                border.color: Theme.color("foreground", "#26ffffff")
 
                 RowLayout {
                     id: navigation
@@ -283,8 +300,8 @@ ApplicationWindow {
             Layout.preferredHeight: 65
             Layout.topMargin: 5
             radius: 19
-            color: "#df141420"
-            border.color: "#2dffffff"
+            color: Theme.color("surface", "#df141420")
+            border.color: Theme.color("foreground", "#2dffffff")
             visible: !window.onStage
 
             RowLayout {
@@ -307,7 +324,7 @@ ApplicationWindow {
                     Text {
                         Layout.fillWidth: true
                         text: window.player.track.title || qsTr("Nenhuma faixa tocando")
-                        color: "#f6f6ff"
+                        color: Theme.color("foreground", "#f6f6ff")
                         font.pixelSize: 15
                         font.weight: Font.DemiBold
                         elide: Text.ElideRight
@@ -318,7 +335,7 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         visible: text.length > 0
                         text: window.player.track.subtitle || ""
-                        color: "#b5bdd3"
+                        color: Theme.color("muted", "#b5bdd3")
                         font.pixelSize: 13
                         elide: Text.ElideRight
                         textFormat: Text.PlainText
@@ -385,10 +402,10 @@ ApplicationWindow {
 
             ActionButton {
                 id: preferencesButton
-                anchors.right: accountButton.left
-                anchors.rightMargin: 8
+                anchors.right: retryBackend.visible ? retryBackend.left
+                    : accountButton.visible ? accountButton.left : parent.right
+                anchors.rightMargin: retryBackend.visible || accountButton.visible ? 8 : serviceStatus.anchors.leftMargin
                 anchors.verticalCenter: parent.verticalCenter
-                visible: window.player.connected
                 text: qsTr("Preferências")
                 showLabel: true
                 onClicked: preferencesDialog.open()
@@ -412,17 +429,15 @@ ApplicationWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.left: parent.left
                 anchors.leftMargin: window.width < 700 ? 17 : 28
-                anchors.right: retryBackend.visible ? retryBackend.left
-                    : refreshPlaylist.visible ? refreshPlaylist.left
-                    : preferencesButton.visible ? preferencesButton.left : parent.right
-                anchors.rightMargin: retryBackend.visible || accountButton.visible ? 12 : anchors.leftMargin
+                anchors.right: refreshPlaylist.visible ? refreshPlaylist.left : preferencesButton.left
+                anchors.rightMargin: 12
                 text: !window.player.connected ? (window.player.connectionError || qsTr("Conectando ao backend…"))
                     : window.player.playbackError ? window.player.playbackError
                     : window.player.accountMissing ? qsTr("Entre no YouTube Music para acessar sua biblioteca")
                     : window.player.account.status === AccountController.Expired ? qsTr("Sessão expirada · entre novamente em Conta")
                     : window.player.playlists.trackOperation ? window.player.playlists.message
                     : ""
-                color: window.player.playbackError ? "#ffc0c7" : "#aeb6cc"
+                color: window.player.playbackError ? Theme.color("danger", "#ffc0c7") : Theme.color("muted", "#aeb6cc")
                 font.pixelSize: 13
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
@@ -439,15 +454,15 @@ ApplicationWindow {
                 width: Math.min(label.implicitWidth + 26, parent.width - 26)
                 height: 30
                 radius: 15
-                color: "#f0212436"
-                border.color: "#30ffffff"
+                color: Theme.color("surface", "#f0212436")
+                border.color: Theme.color("foreground", "#30ffffff")
 
                 Text {
                     id: label
                     anchors.centerIn: parent
                     width: parent.width - 26
                     text: window.noticeMessage
-                    color: "#f3f5fc"
+                    color: Theme.color("foreground", "#f3f5fc")
                     font.pixelSize: 13
                     elide: Text.ElideRight
                     horizontalAlignment: Text.AlignHCenter
@@ -476,6 +491,7 @@ ApplicationWindow {
         anchors.centerIn: Overlay.overlay
         width: Math.min(500, window.width - 32)
         preferences: window.player.preferences
+        appearance: window.appearance
         accent: window.accent
     }
 
@@ -492,5 +508,5 @@ ApplicationWindow {
         function onSessionChanged(): void { playlistPicker.close() }
     }
 
-    Overlay.modal: Rectangle { color: "#95070910" }
+    Overlay.modal: Rectangle { color: Theme.color("background", "#95070910") }
 }

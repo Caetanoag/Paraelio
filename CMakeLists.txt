@@ -145,7 +145,7 @@ if(BUILD_TESTING)
     qt_add_qml_module(preferences_test
         URI PreferencesTestUi
         OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/PreferencesTestUi"
-        SOURCES src/PreferencesController.cpp src/PreferencesController.h
+        SOURCES src/PreferencesController.cpp src/PreferencesController.h src/Appearance.cpp src/Appearance.h
         QML_FILES qml/PreferencesDialog.qml qml/ActionButton.qml qml/Glyph.qml qml/Theme.qml tests/PreferencesDialogWindow.qml
     )
     target_compile_features(preferences_test PRIVATE cxx_std_17)
