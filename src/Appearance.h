@@ -5,7 +5,7 @@
 #include <QVariantMap>
 #include <QtQmlIntegration/qqmlintegration.h>
 
-class Appearance final : public QObject
+class Appearance : public QObject
 {
     Q_OBJECT
     QML_ELEMENT
