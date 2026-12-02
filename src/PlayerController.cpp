@@ -10,6 +10,9 @@
 namespace {
 constexpr int SnapshotTimeout = 5000;
 constexpr int EventTimeout = 32000;
+constexpr int BackendStartupTimeout = 15000;
+constexpr int StableConnectionTime = 30000;
+constexpr int MaxBackendStarts = 3;
 constexpr int PageSize = 30;
 constexpr qsizetype BatchSize = 60 * 1024;
 
@@ -145,6 +148,8 @@ PlayerController::PlayerController(const QString &socketPath, const QString &bac
 {
     m_retry.setSingleShot(true);
     connect(&m_retry, &QTimer::timeout, this, &PlayerController::poll);
+    m_backendStartup.setSingleShot(true);
+    connect(&m_backendStartup, &QTimer::timeout, this, &PlayerController::killBackend);
     connect(&m_artwork, &Artwork::changed, this, &PlayerController::artworkChanged);
 
     // The one-file backend runs under a bootloader. Isolate both processes for forced shutdown.
@@ -158,18 +163,18 @@ PlayerController::PlayerController(const QString &socketPath, const QString &bac
     connect(&m_backend, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
         if (error != QProcess::FailedToStart)
             return;
+        m_backendStartup.stop();
         if (m_shuttingDown)
             emit shutdownFinished();
         else
-            setBackendError(tr("Falha ao iniciar o muse-backend incluído (%1).").arg(m_backend.errorString()));
+            reconnect(tr("Falha ao iniciar o muse-backend incluído."));
     });
-    connect(&m_backend, &QProcess::finished, this, [this](int exitCode, QProcess::ExitStatus status) {
+    connect(&m_backend, &QProcess::finished, this, [this] {
+        m_backendStartup.stop();
         if (m_shuttingDown)
             emit shutdownFinished();
-        else if (status == QProcess::CrashExit)
-            setBackendError(tr("O muse-backend incluído foi encerrado inesperadamente."));
-        else
-            setBackendError(tr("O muse-backend incluído foi encerrado com o código %1.").arg(exitCode));
+        else if (!m_retryRequired)
+            reconnect(tr("O muse-backend incluído foi encerrado. Reconectando…"));
     });
 }
 
@@ -181,6 +186,18 @@ void PlayerController::start()
     poll();
 }
 
+void PlayerController::retryConnection()
+{
+    if (!m_retryRequired || m_shuttingDown)
+        return;
+    m_backendStarts = 0;
+    m_backoffMs = InitialBackoff;
+    m_retryRequired = false;
+    m_connectionError.clear();
+    emit connectionChanged();
+    poll();
+}
+
 void PlayerController::shutdown()
 {
     if (m_shuttingDown)
@@ -188,6 +205,7 @@ void PlayerController::shutdown()
     m_shuttingDown = true;
     ++m_epoch;
     m_retry.stop();
+    m_backendStartup.stop();
     if (m_backend.state() == QProcess::NotRunning) {
         emit shutdownFinished();
         return;
@@ -195,46 +213,65 @@ void PlayerController::shutdown()
 
     if (m_backend.state() == QProcess::Running)
         m_backend.terminate();
-    QTimer::singleShot(10000, Qt::PreciseTimer, this, [this] {
-        const auto pid = static_cast<pid_t>(m_backend.processId());
-        if (pid <= 0 || ::kill(-pid, SIGKILL) != 0)
-            m_backend.kill();
-    });
+    QTimer::singleShot(10000, Qt::PreciseTimer, this, &PlayerController::killBackend);
 }
 
-void PlayerController::setBackendError(const QString &error)
+void PlayerController::killBackend()
 {
-    m_backendError = error;
-    emit connectionChanged();
+    const auto pid = static_cast<pid_t>(m_backend.processId());
+    if (pid > 0 && ::kill(-pid, SIGKILL) != 0)
+        m_backend.kill();
+}
+
+void PlayerController::incompatibleBackend()
+{
+    if (m_backend.state() == QProcess::NotRunning)
+        m_externalBackend = true;
+    m_backendStartup.stop();
+    reconnect(tr("Resposta incompatível. Atualize o muse-backend ou selecione um socket compatível e tente novamente."),
+              true);
 }
 
 void PlayerController::poll()
 {
-    if (m_shuttingDown || m_polling || m_snapshots || m_retry.isActive())
+    if (m_shuttingDown || m_retryRequired || m_polling || m_snapshots || m_retry.isActive())
         return;
     m_polling = true;
     const bool initial = m_instance.isEmpty();
     const QJsonObject args = initial ? QJsonObject{{"timeout", 0}}
         : QJsonObject{{"instance", m_instance}, {"after", m_revision}, {"timeout", 25}};
-    // Only the first connection attempt can start the bundled backend.
-    const auto backendPath = std::exchange(m_backendPath, {});
-    m_client.request("events", args, [this, epoch = m_epoch, backendPath](const SocketClient::Reply &reply) {
+    m_client.request("events", args, [this, epoch = m_epoch](const SocketClient::Reply &reply) {
         if (epoch != m_epoch)
             return;
         m_polling = false;
         if (!reply) {
-            reconnect(reply.error);
-            if (reply.failure == SocketClient::Reply::Unavailable && !backendPath.isEmpty())
-                m_backend.start(backendPath, {"serve"});
+            using Reply = SocketClient::Reply;
+            if (reply.failure == Reply::Protocol || reply.failure == Reply::Backend) {
+                incompatibleBackend();
+            } else if (reply.failure == Reply::Unavailable && !m_backendPath.isEmpty()
+                       && !m_externalBackend && m_backend.state() == QProcess::NotRunning) {
+                if (m_backendStarts >= MaxBackendStarts) {
+                    reconnect(tr("O muse-backend incluído não ficou disponível após várias tentativas."), true);
+                } else {
+                    reconnect(tr("Iniciando o muse-backend incluído…"));
+                    ++m_backendStarts;
+                    m_backendStartup.start(BackendStartupTimeout);
+                    m_backend.start(m_backendPath, {"serve"});
+                }
+            } else {
+                reconnect(reply.error);
+            }
             return;
         }
         const auto event = reply.data.toObject();
         const auto instance = event.value("instance").toString();
         const auto revision = event.value("revision").toInteger(-1);
         if (instance.isEmpty() || revision < 0) {
-            reconnect(tr("O backend enviou uma notificação inválida."));
+            incompatibleBackend();
             return;
         }
+        if (m_backend.state() == QProcess::NotRunning)
+            m_externalBackend = true;
 
         const bool newInstance = instance != m_instance;
         if (newInstance) {
@@ -268,19 +305,36 @@ void PlayerController::refreshSnapshots(bool queue)
     m_client.request("status", {}, [this, epoch = m_epoch](const SocketClient::Reply &reply) {
         if (epoch != m_epoch)
             return;
-        if (!reply || !reply.data.isObject()) {
-            reconnect(reply ? tr("Estado de reprodução inválido.") : reply.error);
+        const auto status = reply.data.toObject();
+        if (!reply && (reply.failure == SocketClient::Reply::Transport
+                       || reply.failure == SocketClient::Reply::Unavailable)) {
+            reconnect(reply.error);
             return;
         }
-        applyStatus(reply.data.toObject());
+        if (!status.value("is_playing").isBool() || status.value("queue_length").toInteger(-1) < 0) {
+            incompatibleBackend();
+            return;
+        }
+        applyStatus(status);
         snapshotReady();
     }, SnapshotTimeout);
     if (queue && m_snapshots) {
         m_client.request("queue", {}, [this, epoch = m_epoch](const SocketClient::Reply &reply) {
             if (epoch != m_epoch)
                 return;
-            if (!reply || !applyQueue(reply.data.toObject())) {
-                reconnect(reply ? tr("O backend retornou uma fila inválida ou desatualizada.") : reply.error);
+            const auto queue = reply.data.toObject();
+            const auto instance = queue.value("instance").toString();
+            if (!reply && (reply.failure == SocketClient::Reply::Transport
+                           || reply.failure == SocketClient::Reply::Unavailable)) {
+                reconnect(reply.error);
+                return;
+            }
+            if (!instance.isEmpty() && instance != m_instance) {
+                reconnect(tr("O backend foi reiniciado."));
+                return;
+            }
+            if (!applyQueue(queue)) {
+                incompatibleBackend();
                 return;
             }
             snapshotReady();
@@ -294,9 +348,10 @@ void PlayerController::snapshotReady()
         return;
     if (!m_connected) {
         m_connected = true;
+        m_connectedSince.start();
+        m_backendStartup.stop();
         m_connectionError.clear();
-        m_backendError.clear();
-        m_backoffMs = 400;
+        m_backoffMs = InitialBackoff;
         emit connectionChanged();
         readAccount();
         if (m_section != "now")
@@ -311,17 +366,22 @@ void PlayerController::snapshotReady()
     }
 }
 
-void PlayerController::reconnect(const QString &error)
+void PlayerController::reconnect(const QString &error, bool retryRequired)
 {
+    if (m_connectedSince.isValid() && m_connectedSince.hasExpired(StableConnectionTime))
+        m_backendStarts = 0;
+    m_connectedSince.invalidate();
     ++m_epoch;
+    m_retry.stop();
     m_polling = m_connected = false;
     m_instance.clear();
     m_revision = -1;
     m_snapshots = 0;
     m_refreshPending = m_forceQueue = false;
     m_connectionError = error;
+    m_retryRequired = retryRequired;
     if (m_busy)
-        emit notice(tr("Conexão perdida. Confira o estado da fila antes de repetir a ação."));
+        emit notice(tr("Confira a reprodução e a fila após reconectar, antes de repetir a ação."));
     setBusy(false);
     m_batches.clear();
     clearQueueSnapshot();
@@ -336,8 +396,10 @@ void PlayerController::reconnect(const QString &error)
         emit accountChanged();
     }
     emit connectionChanged();
-    m_retry.start(m_backoffMs);
-    m_backoffMs = std::min(m_backoffMs * 2, 5000);
+    if (!m_retryRequired) {
+        m_retry.start(m_backoffMs);
+        m_backoffMs = std::min(m_backoffMs * 2, 5000);
+    }
 }
 
 void PlayerController::applyStatus(const QJsonObject &status)
@@ -434,6 +496,15 @@ void PlayerController::submit(const QString &command, const QJsonObject &args, c
 
 void PlayerController::finishMutation(const SocketClient::Reply &reply, const QString &success)
 {
+    if (reply.failure == SocketClient::Reply::Protocol) {
+        incompatibleBackend();
+        return;
+    }
+    if (reply.failure == SocketClient::Reply::Transport || reply.failure == SocketClient::Reply::Unavailable) {
+        // Keep mutations disabled until a new status and queue have been fetched.
+        reconnect(reply.error);
+        return;
+    }
     setBusy(false);
     if (!reply) {
         emit notice(reply.error);
@@ -498,7 +569,7 @@ void PlayerController::startRadio(const QString &id)
             return;
         }
         if (!reply.data.isArray()) {
-            finishMutation({SocketClient::Reply::Protocol, {}, tr("O backend retornou um rádio inválido.")});
+            finishMutation({SocketClient::Reply::Backend, {}, tr("O backend retornou um rádio inválido.")});
             return;
         }
         const auto tracks = reply.data.toArray();
@@ -737,13 +808,13 @@ void PlayerController::enqueueTracks(const QJsonArray &tracks, bool play)
         const auto track = entry.toObject();
         if (videoId(track).isEmpty()) {
             m_batches.clear();
-            finishMutation({SocketClient::Reply::Protocol, {}, tr("Uma faixa da fila está sem identificador.")});
+            finishMutation({SocketClient::Reply::Backend, {}, tr("Uma faixa da fila está sem identificador.")});
             return;
         }
         const auto size = QJsonDocument(track).toJson(QJsonDocument::Compact).size() + 1;
         if (size > BatchSize) {
             m_batches.clear();
-            finishMutation({SocketClient::Reply::Protocol, {},
+            finishMutation({SocketClient::Reply::Backend, {},
                             tr("Uma faixa contém metadados grandes demais para a fila.")});
             return;
         }

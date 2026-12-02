@@ -48,7 +48,7 @@ private:
                 return;
             response = success(QJsonObject{{"instance", "test"}, {"revision", 0}});
         } else if (command == "status") {
-            response = success(QJsonObject{{"queue_length", tracks.size()}});
+            response = success(QJsonObject{{"is_playing", false}, {"queue_length", tracks.size()}});
         } else if (command == "queue") {
             QJsonArray ids;
             for (qsizetype index = 0; index < tracks.size(); ++index)

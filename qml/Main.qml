@@ -348,12 +348,24 @@ ApplicationWindow {
             Layout.fillWidth: true
             Layout.preferredHeight: 38
 
+            ActionButton {
+                id: retryBackend
+                anchors.right: parent.right
+                anchors.rightMargin: serviceStatus.anchors.leftMargin
+                anchors.verticalCenter: parent.verticalCenter
+                visible: window.player.retryRequired
+                text: qsTr("Tentar novamente")
+                showLabel: true
+                onClicked: window.player.retryConnection()
+            }
+
             Text {
                 id: serviceStatus
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.left: parent.left
                 anchors.leftMargin: window.width < 700 ? 17 : 28
-                width: parent.width - anchors.leftMargin * 2
+                anchors.right: retryBackend.visible ? retryBackend.left : parent.right
+                anchors.rightMargin: retryBackend.visible ? 12 : anchors.leftMargin
                 text: !window.player.connected ? (window.player.connectionError || qsTr("Conectando ao backend…"))
                     : window.player.playbackError ? window.player.playbackError
                     : window.player.accountMissing ? qsTr("Conta indisponível · execute muse-backend setup")

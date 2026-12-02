@@ -42,7 +42,7 @@ without running backend commands or editing configuration files.
 | Owner | QuickMusic |
 | Branch | `feature-runtime-recovery` |
 | Dependencies | 01 |
-| Implementation | Planned |
+| Implementation | Implemented (runtime verification pending) |
 | Merge | Pending |
 
 - [ ] Recover a stopped bundled process with bounded retries, refresh state

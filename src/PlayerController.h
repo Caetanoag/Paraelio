@@ -3,6 +3,7 @@
 #include "Artwork.h"
 #include "SocketClient.h"
 
+#include <QElapsedTimer>
 #include <QJsonArray>
 #include <QList>
 #include <QProcess>
@@ -18,6 +19,7 @@ class PlayerController final : public QObject
 
     Q_PROPERTY(bool connected READ connected NOTIFY connectionChanged FINAL)
     Q_PROPERTY(QString connectionError READ connectionError NOTIFY connectionChanged FINAL)
+    Q_PROPERTY(bool retryRequired READ retryRequired NOTIFY connectionChanged FINAL)
     Q_PROPERTY(QString playbackError READ playbackError NOTIFY statusChanged FINAL)
     Q_PROPERTY(QVariantMap track READ track NOTIFY trackChanged FINAL)
     Q_PROPERTY(QUrl cover READ cover NOTIFY artworkChanged FINAL)
@@ -51,7 +53,8 @@ public:
     void shutdown();
 
     bool connected() const { return m_connected; }
-    QString connectionError() const { return m_backendError.isEmpty() ? m_connectionError : m_backendError; }
+    QString connectionError() const { return m_connectionError; }
+    bool retryRequired() const { return m_retryRequired; }
     QString playbackError() const { return m_status.value("last_error").toObject().value("message").toString(); }
     QVariantMap track() const { return m_track; }
     QUrl cover() const { return m_artwork.source(); }
@@ -80,6 +83,7 @@ public:
     QString browserError() const { return m_browserError; }
 
     Q_INVOKABLE void start();
+    Q_INVOKABLE void retryConnection();
     Q_INVOKABLE void togglePlayback();
     Q_INVOKABLE void previous();
     Q_INVOKABLE void next();
@@ -121,11 +125,14 @@ signals:
     void notice(const QString &message);
 
 private:
-    void setBackendError(const QString &error);
+    static constexpr int InitialBackoff = 400;
+
+    void killBackend();
+    void incompatibleBackend();
     void poll();
     void refreshSnapshots(bool queue);
     void snapshotReady();
-    void reconnect(const QString &error);
+    void reconnect(const QString &error, bool retryRequired = false);
     void applyStatus(const QJsonObject &status);
     bool applyQueue(const QJsonObject &queue);
     void readAccount();
@@ -144,15 +151,19 @@ private:
     Artwork m_artwork;
     QProcess m_backend;
     QString m_backendPath;
-    QString m_backendError;
     QTimer m_retry;
+    QTimer m_backendStartup;
+    QElapsedTimer m_connectedSince;
     QString m_instance;
     qint64 m_revision = -1;
     quint64 m_epoch = 0;
-    int m_backoffMs = 400;
+    int m_backoffMs = InitialBackoff;
+    int m_backendStarts = 0;
     bool m_started = false;
     bool m_shuttingDown = false;
     bool m_connected = false;
+    bool m_externalBackend = false;
+    bool m_retryRequired = false;
     bool m_polling = false;
     int m_snapshots = 0;
     bool m_refreshPending = false;
