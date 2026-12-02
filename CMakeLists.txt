@@ -62,4 +62,8 @@ if(NOT MUSE_BACKEND_DIR STREQUAL "")
 
     install(PROGRAMS "${backend_build_dir}/muse-backend" DESTINATION "${CMAKE_INSTALL_BINDIR}/${backend_runtime_dir}")
     install(FILES "${backend_build_dir}/LICENSE" DESTINATION "${CMAKE_INSTALL_BINDIR}/${backend_runtime_dir}")
+    if(CMAKE_INSTALL_BINDIR STREQUAL "bin")
+        install(PROGRAMS scripts/install-desktop.sh DESTINATION . RENAME install.sh)
+        install(FILES assets/quickmusic.desktop assets/quickmusic.png DESTINATION share/quickmusic)
+    endif()
 endif()

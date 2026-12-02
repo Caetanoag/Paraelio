@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QFontDatabase>
 #include <QGuiApplication>
+#include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
 #include <QQuickWindow>
@@ -14,6 +15,7 @@ int main(int argc, char *argv[])
     QGuiApplication::setApplicationName("QuickMusic");
     QGuiApplication::setApplicationVersion("0.1.0");
     QGuiApplication::setDesktopFileName("quickmusic");
+    QGuiApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("quickmusic")));
 
     QCommandLineParser parser;
     parser.setApplicationDescription("Qt music player for muse-backend");
