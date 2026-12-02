@@ -100,6 +100,35 @@ QVariantMap displayItem(const QJsonObject &item, const QString &hint = {})
             {"thumbnail", thumbnail(item)}, {"rating", item.value("likeStatus").toString()}};
 }
 
+QVariantList homeItems(const QJsonArray &shelves, const QString &untitledShelf)
+{
+    QVariantList items;
+    for (const auto &entry : shelves) {
+        const auto shelf = entry.toObject();
+        const auto title = shelf.value("title").toString().trimmed();
+        for (const auto &content : shelf.value("contents").toArray()) {
+            const auto raw = content.toObject();
+            const auto browseId = raw.value("browseId").toString();
+            QString hint;
+            if (browseId.startsWith("MPREb"))
+                hint = "album";
+            else if (browseId.startsWith("UC"))
+                hint = "artist";
+            else if (browseId.startsWith("VL"))
+                hint = "playlist";
+            auto item = displayItem(raw, hint);
+            const auto kind = item.value("kind").toString();
+            const bool canBrowse = (kind == "album" || kind == "artist" || kind == "playlist")
+                && !item.value("browseId").toString().isEmpty();
+            if (canBrowse || !item.value("videoId").toString().isEmpty()) {
+                item.insert("homeSection", title.isEmpty() ? untitledShelf : title);
+                items.append(std::move(item));
+            }
+        }
+    }
+    return items;
+}
+
 QStringList categories(const QString &section)
 {
     if (section == "library")
@@ -455,6 +484,32 @@ void PlayerController::addTrack(const QString &id)
         submit("queue_add", {{"video_id", id}}, tr("Faixa adicionada à fila."));
 }
 
+void PlayerController::startRadio(const QString &id)
+{
+    if (!allowMutation() || id.trimmed().isEmpty())
+        return;
+
+    setBusy(true);
+    m_client.request("radio", {{"video_id", id}}, [this, epoch = m_epoch](const SocketClient::Reply &reply) {
+        if (epoch != m_epoch)
+            return;
+        if (!reply) {
+            finishMutation(reply);
+            return;
+        }
+        if (!reply.data.isArray()) {
+            finishMutation({SocketClient::Reply::Protocol, {}, tr("O backend retornou um rádio inválido.")});
+            return;
+        }
+        const auto tracks = reply.data.toArray();
+        if (tracks.isEmpty()) {
+            finishMutation({}, tr("O rádio não retornou faixas."));
+            return;
+        }
+        enqueueTracks(tracks, true);
+    });
+}
+
 void PlayerController::setQueueVisible(bool visible)
 {
     m_queueVisible = visible;
@@ -493,8 +548,8 @@ void PlayerController::clearQueue() { submit("queue_clear"); }
 
 void PlayerController::openSection(const QString &section)
 {
-    if (section == m_section || (section != "now" && section != "search"
-        && section != "library" && section != "history")) {
+    if (section == m_section || (section != "now" && section != "home"
+        && section != "search" && section != "library" && section != "history")) {
         return;
     }
     m_section = section;
@@ -554,7 +609,11 @@ void PlayerController::fetchBrowser()
     m_hasMore = false;
     QString command;
     QJsonObject args{{"limit", m_limit}};
-    if (m_section == "search" && !m_query.isEmpty()) {
+    if (m_section == "home") {
+        command = "home";
+        args = {};
+        m_items.clear();
+    } else if (m_section == "search" && !m_query.isEmpty()) {
         command = "search";
         args.insert("query", m_query);
         if (!m_category.isEmpty())
@@ -575,6 +634,8 @@ void PlayerController::fetchBrowser()
         m_loading = false;
         if (!reply || !reply.data.isArray()) {
             m_browserError = reply ? tr("O backend retornou uma lista inválida.") : reply.error;
+        } else if (m_section == "home") {
+            m_items = homeItems(reply.data.toArray(), tr("Recomendações"));
         } else {
             const auto results = reply.data.toArray();
             const auto hint = kindForCategory(m_category);
@@ -664,15 +725,26 @@ void PlayerController::enqueueCollection(bool play)
 {
     if (!allowMutation() || m_collectionTracks.isEmpty())
         return;
+    enqueueTracks(m_collectionTracks, play);
+}
 
+void PlayerController::enqueueTracks(const QJsonArray &tracks, bool play)
+{
     m_batches.clear();
     QJsonArray batch;
     qsizetype bytes = 0;
-    for (const auto &track : m_collectionTracks) {
-        const auto size = QJsonDocument(track.toObject()).toJson(QJsonDocument::Compact).size() + 1;
+    for (const auto &entry : tracks) {
+        const auto track = entry.toObject();
+        if (videoId(track).isEmpty()) {
+            m_batches.clear();
+            finishMutation({SocketClient::Reply::Protocol, {}, tr("Uma faixa da fila está sem identificador.")});
+            return;
+        }
+        const auto size = QJsonDocument(track).toJson(QJsonDocument::Compact).size() + 1;
         if (size > BatchSize) {
             m_batches.clear();
-            emit notice(tr("Uma faixa contém metadados grandes demais para a fila."));
+            finishMutation({SocketClient::Reply::Protocol, {},
+                            tr("Uma faixa contém metadados grandes demais para a fila.")});
             return;
         }
         if (bytes + size > BatchSize) {
