@@ -251,3 +251,13 @@ QuickMusic refreshes the library after each change. If the server does not
 confirm an operation, check the refreshed list before trying again. Use
 **Atualizar playlists** if the library could not be refreshed or still shows
 the old result.
+
+Use **Adicionar à playlist** in the player, or open **Opções de playlist**
+on a browsing result, then choose one of your playlists. If the track is
+already there, QuickMusic reports that result. To remove a track, open a
+playlist you own and choose **Remover desta playlist** on its row. For tracks
+that appear more than once, the action removes only the selected occurrence.
+
+QuickMusic reloads the affected playlist before enabling another change. If
+the server did not confirm the operation, check the playlist before repeating
+it. Choose **Atualizar playlist** if the reload did not finish.
