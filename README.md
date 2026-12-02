@@ -112,6 +112,37 @@ tar -xzf build/quickmusic-linux.tar.gz
 ./quickmusic-linux/bin/quickmusic
 ```
 
+## Automated releases
+
+The [release workflow](.github/workflows/release.yml) builds on an Ubuntu
+24.04 x86_64 runner with Qt 6.8.3. It resolves the Muse Backend checkout from
+its `main` once at build time. The archive records both source commits and
+versions in `quickmusic-linux/build-info.json`. The target system provides
+Qt and `libmpv` as described under [Package for Linux](#package-for-linux).
+
+Set up the `release-build` GitHub Actions environment in the QuickMusic
+repository. Allow `main` and version tags from trusted maintainers. Add
+`MUSE_BACKEND_READ_TOKEN` as an environment secret with read-only Contents
+access to `Caetanoag/muse-backend`. The publishing job uses the QuickMusic
+workflow token with Contents write access.
+
+Run **Build and release QuickMusic** manually on `main` to build and test
+the archive as a workflow artifact. For a release, set the QuickMusic
+version in `CMakeLists.txt` and `src/main.cpp`, then push the corresponding
+`vMAJOR.MINOR.PATCH` tag on a commit in `main`. Selecting that tag in a
+manual run also builds and publishes its release. A retry replaces the
+assets of an incomplete workflow draft as a pair. Published releases keep
+their original assets.
+
+Download both release assets into the same directory, then verify and
+extract the archive. Substitute the published version if it differs.
+
+```sh
+sha256sum --check quickmusic-0.1.0-linux-x86_64.tar.gz.sha256
+tar -xzf quickmusic-0.1.0-linux-x86_64.tar.gz
+cat quickmusic-linux/build-info.json
+```
+
 ## Install on Linux
 
 After compiling the package build, choose one of these installers and run it
