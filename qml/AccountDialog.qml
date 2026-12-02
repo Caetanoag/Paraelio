@@ -21,18 +21,18 @@ Dialog {
     closePolicy: writing ? Popup.NoAutoClose : Popup.CloseOnEscape
 
     palette {
-        window: "#151622"
-        windowText: "#f3f5fc"
-        base: "#202232"
-        text: "#f3f5fc"
-        button: "#252739"
-        buttonText: "#f3f5fc"
+        window: Theme.color("surface", "#151622")
+        windowText: Theme.color("foreground", "#f3f5fc")
+        base: Theme.color("input", "#202232")
+        text: Theme.color("foreground", "#f3f5fc")
+        button: Theme.color("surface", "#252739")
+        buttonText: Theme.color("foreground", "#f3f5fc")
     }
 
     background: Rectangle {
         radius: 18
-        color: "#151622"
-        border.color: "#3a435a"
+        color: Theme.color("surface", "#151622")
+        border.color: Theme.color("border", "#3a435a")
     }
 
     function statusText(): string {
@@ -77,7 +77,7 @@ Dialog {
         Label {
             Layout.fillWidth: true
             text: dialog.statusText()
-            color: "#f3f5fc"
+            color: Theme.color("foreground", "#f3f5fc")
             wrapMode: Text.WordWrap
         }
 
@@ -89,7 +89,7 @@ Dialog {
             Label {
                 Layout.fillWidth: true
                 text: qsTr("Escolha seu navegador, abra o YouTube Music e faça login. Depois volte ao QuickMusic para buscar suas contas.")
-                color: "#bfc8dc"
+                color: Theme.color("muted", "#bfc8dc")
                 wrapMode: Text.WordWrap
             }
 
@@ -168,7 +168,7 @@ Dialog {
             Layout.fillWidth: true
             visible: dialog.confirmingLogout
             text: qsTr("Desconectar esta conta do QuickMusic? O login no navegador será mantido.")
-            color: "#bfc8dc"
+            color: Theme.color("muted", "#bfc8dc")
             wrapMode: Text.WordWrap
         }
 
@@ -176,7 +176,7 @@ Dialog {
             Layout.fillWidth: true
             visible: text.length > 0
             text: dialog.account.message
-            color: "#bfc8dc"
+            color: Theme.color("muted", "#bfc8dc")
             textFormat: Text.PlainText
             wrapMode: Text.WordWrap
         }
