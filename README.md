@@ -26,12 +26,8 @@ license into `quickmusic-installation/` under your XDG data directory. It
 uses the `XDG_DATA_HOME` of your desktop session, or `~/.local/share` by
 default. The extracted archive can be removed after installation.
 
-If you need to set up an account, run the packaged backend's `setup` command
-before opening QuickMusic.
-
-```sh
-"$HOME/.local/share/quickmusic-installation/bin/quickmusic-runtime/muse-backend" setup
-```
+On first launch, follow the account prompt to sign in through your browser.
+You can also open **Entrar** or **Conta** in the app. See [Sign in](#sign-in).
 
 To uninstall, close QuickMusic and run the installed copy of the installer.
 
@@ -68,8 +64,9 @@ cmake --build build
 
 Use this build with a separately running `muse-backend` service.
 
-Build with Qt Test to check discovery and recovery against a simulated
-backend. These tests require a local Unix socket.
+Build with Qt Test to check account handling, discovery, and recovery
+against simulated backend replies. Discovery and recovery tests require a
+local Unix socket.
 
 ```sh
 cmake -S . -B build/tests -DBUILD_TESTING=ON
@@ -102,13 +99,11 @@ The target system needs the Qt runtime modules listed under [Build](#build)
 and the system `libmpv` shared library. Build both executables for the target
 architecture and a compatible Linux distribution.
 
-From the checkout, extract the archive and launch QuickMusic. Run `setup`
-first if you need to sign in. The backend uses its usual XDG locations for
-account and session files.
+From the checkout, extract the archive and launch QuickMusic. The backend
+uses its usual XDG locations for account and session files.
 
 ```sh
 tar -xzf build/quickmusic-linux.tar.gz
-./quickmusic-linux/bin/quickmusic-runtime/muse-backend setup
 ./quickmusic-linux/bin/quickmusic
 ```
 
@@ -198,9 +193,9 @@ continues running after QuickMusic closes. If playback or queue changes lose
 their IPC reply, QuickMusic reloads playback state and the queue before
 enabling actions again. Check the refreshed state before repeating an action.
 
-For a development build with an empty `MUSE_BACKEND_DIR`, set up your account
-with `muse-backend setup` if needed. Start `muse-backend serve` in one terminal
-and run `./build/quickmusic` in another.
+For a development build with an empty `MUSE_BACKEND_DIR`, start
+`muse-backend serve` in one terminal and run `./build/quickmusic` in another.
+Then sign in from the app.
 
 QuickMusic uses `$XDG_RUNTIME_DIR/muse-backend.sock` by default. If
 `XDG_RUNTIME_DIR` is unset, it uses
@@ -229,3 +224,18 @@ These actions require a backend with the `home` and `radio` IPC commands.
 See the [changelog](CHANGELOG.md) for user-visible changes and the
 [backend IPC reference](https://github.com/Caetanoag/muse-backend/blob/main/API.md)
 for the protocol used by QuickMusic.
+
+## Sign in
+
+1. Open **Entrar** in QuickMusic and choose the browser that will hold the
+   session, for example Firefox.
+2. Choose **Abrir YouTube Music** and sign in in that browser. If QuickMusic
+   cannot launch it, open `music.youtube.com` in the selected browser.
+3. Back in QuickMusic, choose **Buscar contas**, select the intended account,
+   then choose **Confirmar conta**. Open **Biblioteca** to see that account's
+   music.
+
+Open **Conta** to check the session, switch accounts, or sign out locally.
+An expired session offers **Entrar novamente**. Browser sign-in stays active
+after you sign out of QuickMusic. If a switch fails, the previous session
+remains available.

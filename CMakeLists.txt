@@ -22,13 +22,16 @@ target_link_libraries(quickmusic PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Net
 
 qt_add_qml_module(quickmusic
     URI QuickMusic
-    SOURCES src/PlayerController.cpp src/PlayerController.h
+    SOURCES
+        src/PlayerController.cpp src/PlayerController.h
+        src/AccountController.cpp src/AccountController.h
     QML_FILES
         qml/Main.qml
         qml/Stage.qml
         qml/BrowserPanel.qml
         qml/QueuePanel.qml
         qml/ActionButton.qml
+        qml/AccountDialog.qml
         qml/TrackRow.qml
         qml/Glyph.qml
     RESOURCES assets/placeholder.png
@@ -74,6 +77,7 @@ if(BUILD_TESTING)
     find_package(Qt6 6.7 REQUIRED COMPONENTS Test)
     qt_add_executable(discovery_test
         tests/DiscoveryTest.cpp
+        src/AccountController.cpp
         src/PlayerController.cpp
         src/SocketClient.cpp
         src/Artwork.cpp
@@ -86,6 +90,7 @@ if(BUILD_TESTING)
 
     qt_add_executable(runtime_recovery_test
         tests/RuntimeRecoveryTest.cpp
+        src/AccountController.cpp
         src/PlayerController.cpp
         src/SocketClient.cpp
         src/Artwork.cpp
@@ -95,4 +100,19 @@ if(BUILD_TESTING)
     target_link_libraries(runtime_recovery_test PRIVATE Qt6::Quick Qt6::Network Qt6::Test)
     add_test(NAME runtime_recovery COMMAND runtime_recovery_test)
     set_tests_properties(runtime_recovery PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+    qt_add_executable(account_test
+        tests/AccountTest.cpp
+    )
+    qt_add_qml_module(account_test
+        URI AccountTestUi
+        OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/AccountTestUi"
+        SOURCES src/AccountController.cpp src/AccountController.h
+        QML_FILES qml/AccountDialog.qml qml/ActionButton.qml qml/Glyph.qml tests/AccountDialogWindow.qml
+    )
+    target_compile_features(account_test PRIVATE cxx_std_17)
+    target_include_directories(account_test PRIVATE src)
+    target_link_libraries(account_test PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Test)
+    add_test(NAME account COMMAND account_test)
+    set_tests_properties(account PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 endif()

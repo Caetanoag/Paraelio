@@ -223,12 +223,11 @@ Rectangle {
         Text {
             Layout.fillWidth: true
             visible: text.length > 0
-            text: !panel.player.connected ? qsTr("Inicie o serviço com muse-backend serve.")
-                : panel.home && panel.player.accountMissing && !panel.hasCollection
-                       ? qsTr("Conecte sua conta com muse-backend setup.")
+            text: !panel.player.connected ? qsTr("Aguardando conexão com o backend.")
+                : panel.player.accountMissing && !panel.hasCollection
+                       && (panel.home || panel.library || panel.searching)
+                       ? qsTr("Entre no YouTube Music pelo botão Entrar.")
                 : panel.player.browserError ? panel.player.browserError
-                : panel.player.accountMissing && !panel.hasCollection && (panel.library || panel.searching)
-                       ? qsTr("Conecte sua conta com muse-backend setup.")
                 : ""
             color: panel.player.browserError ? "#ffc0c7" : "#bfc8dc"
             font.pixelSize: 14
