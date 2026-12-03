@@ -331,3 +331,25 @@ backend. Verify lyrics during playback, local playback without network access,
 and Google consent and playlist reads with an authorized test account. Record
 package compatibility with older backends and document user-facing limitations.
 The work is outside the v1.0.0 release scope.
+
+## v1.4.0
+
+### 19 — Update QuickMusic from GitHub Releases
+
+| Item | Value |
+| --- | --- |
+| Owner | QuickMusic |
+| Branch | `feature-github-release-updates` |
+| Dependencies | [QuickMusic PR 18 in this roadmap](https://github.com/Caetanoag/quickmusic/pull/20); existing Linux x86_64 release and per-user desktop installer |
+| Implementation | Implemented and verified locally |
+| Merge | Pending |
+
+- [x] Offer a manual update check in Preferences and show the installed version,
+  the latest stable release, and its release notes.
+- [x] Let eligible per-user installations download, verify, and install a newer
+  release with explicit confirmation. Replace QuickMusic and its bundled
+  Muse Backend together, preserve user data, and recover a working installation
+  if the update is interrupted or fails.
+- [x] Document how existing installations gain the updater and offer the release
+  page for installations managed outside the QuickMusic desktop installer.
+- [x] Validate the update and recovery paths on Linux using packaged builds.
