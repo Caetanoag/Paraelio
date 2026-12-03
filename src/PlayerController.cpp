@@ -160,6 +160,9 @@ PlayerController::PlayerController(const QString &socketPath, const QString &bac
           else
               m_client.request(command, args, std::move(callback));
       }, [this] { return restartManagedBackend(); }),
+      m_lyrics([this](const QJsonObject &args, SocketClient::Callback callback) {
+          m_client.request("lyrics", args, std::move(callback), 15000);
+      }),
       m_artwork(), m_backendPath(backendPath)
 {
     connect(&m_account, &AccountController::changed, this, &PlayerController::accountChanged);
@@ -177,6 +180,10 @@ PlayerController::PlayerController(const QString &socketPath, const QString &bac
         m_loading = false;
         m_browserError.clear();
         applyCollection("playlist", id, playlist);
+    });
+    connect(&m_lyrics, &LyricsController::refreshRequested, this, [this] {
+        if (m_connected && !m_snapshots && !m_shuttingDown)
+            refreshSnapshots(false);
     });
     m_retry.setSingleShot(true);
     connect(&m_retry, &QTimer::timeout, this, &PlayerController::poll);
@@ -470,6 +477,7 @@ void PlayerController::reconnect(const QString &error, bool retryRequired)
 
 void PlayerController::applyStatus(const QJsonObject &status)
 {
+    m_lyrics.updateStatus(status);
     if (m_status == status)
         return;
     const auto oldTrack = m_status.value("track");

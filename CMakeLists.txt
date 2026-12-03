@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(QuickMusic VERSION 1.0.0 LANGUAGES CXX)
+project(QuickMusic VERSION 1.1.0 LANGUAGES CXX)
 
 set(MUSE_BACKEND_DIR "" CACHE PATH "muse-backend checkout with a built dist/muse-backend")
 
@@ -25,6 +25,7 @@ qt_add_qml_module(quickmusic
     URI QuickMusic
     SOURCES
         src/PlayerController.cpp src/PlayerController.h
+        src/LyricsController.cpp src/LyricsController.h
         src/AccountController.cpp src/AccountController.h
         src/PlaylistController.cpp src/PlaylistController.h
         src/PreferencesController.cpp src/PreferencesController.h
@@ -33,6 +34,7 @@ qt_add_qml_module(quickmusic
         qml/Main.qml
         qml/Theme.qml
         qml/Stage.qml
+        qml/LyricsPanel.qml
         qml/BrowserPanel.qml
         qml/QueuePanel.qml
         qml/ActionButton.qml
@@ -90,6 +92,7 @@ if(BUILD_TESTING)
         src/PlaylistController.cpp
         src/PreferencesController.cpp
         src/PlayerController.cpp
+        src/LyricsController.cpp
         src/SocketClient.cpp
         src/Artwork.cpp
     )
@@ -105,6 +108,7 @@ if(BUILD_TESTING)
         src/PlaylistController.cpp
         src/PreferencesController.cpp
         src/PlayerController.cpp
+        src/LyricsController.cpp
         src/SocketClient.cpp
         src/Artwork.cpp
     )
@@ -154,6 +158,19 @@ if(BUILD_TESTING)
     target_link_libraries(preferences_test PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Test)
     add_test(NAME preferences COMMAND preferences_test)
     set_tests_properties(preferences PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+
+    qt_add_executable(lyrics_test tests/LyricsTest.cpp)
+    qt_add_qml_module(lyrics_test
+        URI LyricsTestUi
+        OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/LyricsTestUi"
+        SOURCES src/LyricsController.cpp src/LyricsController.h
+        QML_FILES qml/LyricsPanel.qml qml/Theme.qml qml/ActionButton.qml qml/Glyph.qml tests/LyricsPanelWindow.qml
+    )
+    target_compile_features(lyrics_test PRIVATE cxx_std_17)
+    target_include_directories(lyrics_test PRIVATE src)
+    target_link_libraries(lyrics_test PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Test)
+    add_test(NAME lyrics COMMAND lyrics_test)
+    set_tests_properties(lyrics PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 
     qt_add_executable(appearance_test tests/AppearanceTest.cpp src/Appearance.cpp src/Appearance.h)
     target_compile_features(appearance_test PRIVATE cxx_std_17)
