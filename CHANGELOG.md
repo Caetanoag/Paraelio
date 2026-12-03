@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.2.0]
+
+### Added
+
+- Open **Downloads** (Ctrl+D) to preview, save and play eligible Wikimedia
+  Commons audio offline. The library retains the creator, source page and
+  license. Transfers show progress and support cancellation and retry.
+- Play and remove saved recordings without a network connection. Saved
+  recordings remain available after clearing the streaming cache.
+
 ## [1.1.0]
 
 ### Added
