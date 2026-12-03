@@ -235,3 +235,97 @@ systems are outside v1.0.0.
 Additional rating controls, playlist privacy editing, a dedicated mix
 generator, playlist radio, and charts are deferred. The home page can show
 mixes supplied as supported collections.
+
+## Post-v1.0.0 Features
+
+The delivery order across repositories is 13–18. Start each feature from
+updated `main` after the preceding feature merges. The QuickMusic UI PRs
+use the backend contracts delivered by the immediately preceding PR.
+Features 15 and 17 follow the approved delivery order and have no runtime
+dependency on the preceding UI feature. Each feature has one PR in its
+owning repository. Record implementation, validation, and merge separately.
+See the owning repository's `PRS.md` for PR details.
+
+### 13 — Lyrics IPC
+
+| Item | Value |
+| --- | --- |
+| Owner | Muse Backend |
+| Branch | `feature-lyrics-ipc` |
+| Dependencies | Existing playback status and backend lyrics providers |
+| Implementation | Planned |
+| Merge | Pending |
+
+- [ ] Expose normalized timed and plain lyrics for the current playback, with explicit results and bounded provider requests.
+- [ ] Record automated checks and any required live or desktop validation.
+
+### 14 — Synchronized Lyrics Panel
+
+| Item | Value |
+| --- | --- |
+| Owner | QuickMusic |
+| Branch | `feature-synchronized-lyrics-panel` |
+| Dependencies | 13 |
+| Implementation | Planned |
+| Merge | Pending |
+
+- [ ] Display lyrics for the current track and follow the playback position through pauses, seeks, and track changes.
+- [ ] Record automated checks and any required live or desktop validation.
+
+### 15 — Authorized Downloads and Offline Playback
+
+| Item | Value |
+| --- | --- |
+| Owner | Muse Backend |
+| Branch | `feature-authorized-offline-downloads` |
+| Dependencies | 14 for delivery order |
+| Implementation | Planned |
+| Merge | Pending |
+
+- [ ] Save supported audio from a verified source, manage persistent downloads, and play completed files without network access.
+- [ ] Record automated checks and any required live or desktop validation.
+
+### 16 — Downloads and Offline Library
+
+| Item | Value |
+| --- | --- |
+| Owner | QuickMusic |
+| Branch | `feature-offline-downloads-library` |
+| Dependencies | 15 |
+| Implementation | Planned |
+| Merge | Pending |
+
+- [ ] Add an authorized file by link, show transfer status and licensing, and play or remove saved audio.
+- [ ] Record automated checks and any required live or desktop validation.
+
+### 17 — Google OAuth and YouTube Playlist Reads
+
+| Item | Value |
+| --- | --- |
+| Owner | Muse Backend |
+| Branch | `feature-google-oauth-playlists-api` |
+| Dependencies | 16 for delivery order; 03 for existing account lifecycle context |
+| Implementation | Planned |
+| Merge | Pending |
+
+- [ ] Connect a Google account via desktop OAuth and expose paginated, read-only YouTube playlist data.
+- [ ] Record automated checks and any required live or desktop validation.
+
+### 18 — Google Connection and YouTube Playlists
+
+| Item | Value |
+| --- | --- |
+| Owner | QuickMusic |
+| Branch | `feature-google-connection-playlists` |
+| Dependencies | 17 |
+| Implementation | Planned |
+| Merge | Pending |
+
+- [ ] Open Google consent in the system browser and browse playlists and their items in read-only mode.
+- [ ] Record automated checks and any required live or desktop validation.
+
+The combined release candidate must be exercised on Linux using the packaged
+backend. Verify lyrics during playback, local playback without network access,
+and Google consent and playlist reads with an authorized test account. Record
+package compatibility with older backends and document user-facing limitations.
+The work is outside the v1.0.0 release scope.
