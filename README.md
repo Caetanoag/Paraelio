@@ -221,6 +221,21 @@ reconnects when the selected socket becomes available.
 - **F11** toggles fullscreen. Pass `--fullscreen` to start in fullscreen.
 
 Playing a track from search, library, or history replaces the current queue.
+From the account dialog, open **Playlists do YouTube · Google** to connect
+Google in your system browser and browse your YouTube playlists and their
+items. The app requests read-only YouTube access and keeps this connection
+separate from the YouTube Music session that handles playback. You can
+disconnect Google from the same dialog.
+
+To enable the option, activate YouTube Data API v3 in a Google Cloud
+development project, create a **Desktop app** OAuth client, and configure
+the consent screen and authorized test users. Save the downloaded Desktop
+JSON as `~/.config/muse-backend/google_oauth_client.json`, or the equivalent
+path under `XDG_CONFIG_HOME`, with permissions `0600`. QuickMusic ships
+without Google OAuth credentials. An OAuth project in Testing is intended
+for its configured test users. Live consent and browsing still need a
+verification run using an authorized account.
+
 Open **Downloads** (Ctrl+D), paste an eligible Wikimedia Commons file-page
 link, and select **Conferir** to see the creator and license before saving.
 The download dialog shows transfers and completed recordings. Select a completed
