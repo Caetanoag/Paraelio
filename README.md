@@ -221,6 +221,12 @@ reconnects when the selected socket becomes available.
 - **F11** toggles fullscreen. Pass `--fullscreen` to start in fullscreen.
 
 Playing a track from search, library, or history replaces the current queue.
+While a track is open, select **Letra** to display synchronized lyrics or
+plain text when timing is unavailable. Scroll to read other lines and select
+**Seguir letra** to resume following playback. QuickMusic displays the lyrics
+source when supplied by Muse Backend. Lyrics depend on catalog availability
+and require a backend that advertises the lyrics IPC command.
+
 Use **Adicionar à fila** to append tracks and keep the current playback. In the
 queue, play and remove operations use occurrence IDs so duplicate tracks can be
 managed individually.
