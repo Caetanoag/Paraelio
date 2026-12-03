@@ -16,6 +16,13 @@ Dialog {
     padding: 18
     closePolicy: state === "installing" ? Popup.NoAutoClose : Popup.CloseOnEscape
 
+    palette {
+        window: Theme.color("surface", "#151622")
+        windowText: Theme.color("foreground", "#f3f5fc")
+        text: Theme.color("foreground", "#f3f5fc")
+        buttonText: Theme.color("foreground", "#f3f5fc")
+    }
+
     background: Rectangle {
         radius: 18
         color: Theme.color("surface", "#151622")

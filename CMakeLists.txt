@@ -220,10 +220,17 @@ if(BUILD_TESTING)
     add_test(NAME google COMMAND google_test)
     set_tests_properties(google PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 
-    qt_add_executable(update_test tests/UpdateControllerTest.cpp src/UpdateController.cpp src/UpdateController.h)
+    qt_add_executable(update_test tests/UpdateControllerTest.cpp)
+    qt_add_qml_module(update_test
+        URI UpdateTestUi
+        OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/UpdateTestUi"
+        SOURCES src/UpdateController.cpp src/UpdateController.h
+        QML_FILES qml/UpdateDialog.qml qml/ActionButton.qml qml/Glyph.qml qml/Theme.qml tests/UpdateDialogWindow.qml
+    )
     target_include_directories(update_test PRIVATE src)
-    target_link_libraries(update_test PRIVATE quickmusic_update_files Qt6::Network Qt6::Qml Qt6::Test)
+    target_link_libraries(update_test PRIVATE quickmusic_update_files Qt6::Network Qt6::Quick Qt6::QuickControls2 Qt6::Test)
     add_test(NAME updaters COMMAND update_test)
+    set_tests_properties(updaters PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 
     qt_add_executable(appearance_test tests/AppearanceTest.cpp src/Appearance.cpp src/Appearance.h)
     target_compile_features(appearance_test PRIVATE cxx_std_17)

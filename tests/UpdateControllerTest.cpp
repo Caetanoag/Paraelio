@@ -6,6 +6,8 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkReply>
+#include <QQmlApplicationEngine>
+#include <QQuickWindow>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QtTest>
@@ -149,6 +151,28 @@ private slots:
             qputenv("XDG_DATA_HOME", previous);
     }
 
+    void showsTheAvailableRelease()
+    {
+        QCoreApplication::setApplicationVersion("1.4.0");
+        Releases network;
+        network.body = release("1.4.1");
+        UpdateController updates(true, &network);
+        updates.check();
+        QTRY_COMPARE(updates.state(), "available");
+        QQmlApplicationEngine engine;
+        engine.setInitialProperties({{"controller", QVariant::fromValue(&updates)}});
+        engine.loadFromModule("UpdateTestUi", "UpdateDialogWindow");
+        QVERIFY(!engine.rootObjects().isEmpty());
+        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
+        QVERIFY(window);
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        const auto image = window->grabWindow();
+        QVERIFY(!image.isNull());
+        const auto output = qEnvironmentVariable("QUICKMUSIC_UPDATE_SCREENSHOTS");
+        if (!output.isEmpty())
+            QVERIFY(image.save(QDir(output).filePath("github-update.png")));
+    }
+
     void ignoresPrereleasesAndHandlesUnavailableAssets()
     {
         QCoreApplication::setApplicationVersion("1.4.0");
@@ -175,5 +199,5 @@ private slots:
     }
 };
 
-QTEST_GUILESS_MAIN(UpdateControllerTest)
+QTEST_MAIN(UpdateControllerTest)
 #include "UpdateControllerTest.moc"
