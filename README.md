@@ -221,6 +221,12 @@ reconnects when the selected socket becomes available.
 - **F11** toggles fullscreen. Pass `--fullscreen` to start in fullscreen.
 
 Playing a track from search, library, or history replaces the current queue.
+Open **Downloads** (Ctrl+D), paste an eligible Wikimedia Commons file-page
+link, and select **Conferir** to see the creator and license before saving.
+The download dialog shows transfers and completed recordings. Select a completed
+recording to play it without Internet access. Stop playback before removing
+the current recording. Clearing the streaming cache keeps saved recordings.
+
 While a track is open, select **Letra** to display synchronized lyrics or
 plain text when timing is unavailable. Scroll to read other lines and select
 **Seguir letra** to resume following playback. QuickMusic displays the lyrics
