@@ -253,11 +253,11 @@ See the owning repository's `PRS.md` for PR details.
 | Owner | Muse Backend |
 | Branch | `feature-lyrics-ipc` |
 | Dependencies | Existing playback status and backend lyrics providers |
-| Implementation | Planned |
-| Merge | Pending |
+| Implementation | Implemented and verified |
+| Merge | [Confirmed](https://github.com/Caetanoag/muse-backend/pull/5) |
 
-- [ ] Expose normalized timed and plain lyrics for the current playback, with explicit results and bounded provider requests.
-- [ ] Record automated checks and any required live or desktop validation.
+- [x] Expose normalized timed and plain lyrics for the current playback, with explicit results and bounded provider requests.
+- [x] Record automated checks and any required live or desktop validation.
 
 ### 14 — Synchronized Lyrics Panel
 
@@ -267,7 +267,7 @@ See the owning repository's `PRS.md` for PR details.
 | Branch | `feature-synchronized-lyrics-panel` |
 | Dependencies | 13 |
 | Implementation | Implemented and verified |
-| Merge | Pending |
+| Merge | [Confirmed](https://github.com/Caetanoag/quickmusic/pull/18) |
 
 - [x] Display lyrics for the current track and follow the playback position through pauses, seeks, and track changes.
 - [x] Record automated checks and any required live or desktop validation.
@@ -279,11 +279,11 @@ See the owning repository's `PRS.md` for PR details.
 | Owner | Muse Backend |
 | Branch | `feature-authorized-offline-downloads` |
 | Dependencies | 14 for delivery order |
-| Implementation | Planned |
-| Merge | Pending |
+| Implementation | Implemented and verified |
+| Merge | [Confirmed](https://github.com/Caetanoag/muse-backend/pull/6) |
 
-- [ ] Save supported audio from a verified source, manage persistent downloads, and play completed files without network access.
-- [ ] Record automated checks and any required live or desktop validation.
+- [x] Save supported audio from a verified source, manage persistent downloads, and play completed files without network access.
+- [x] Record automated checks and any required live or desktop validation.
 
 ### 16 — Downloads and Offline Library
 
@@ -293,7 +293,7 @@ See the owning repository's `PRS.md` for PR details.
 | Branch | `feature-offline-downloads-library` |
 | Dependencies | 15 |
 | Implementation | Implemented and verified |
-| Merge | Pending |
+| Merge | [Confirmed](https://github.com/Caetanoag/quickmusic/pull/19) |
 
 - [x] Add an authorized file by link, show transfer status and licensing, and play or remove saved audio.
 - [x] Record automated checks and any required live or desktop validation.
@@ -305,11 +305,12 @@ See the owning repository's `PRS.md` for PR details.
 | Owner | Muse Backend |
 | Branch | `feature-google-oauth-playlists-api` |
 | Dependencies | 16 for delivery order; 03 for existing account lifecycle context |
-| Implementation | Planned |
-| Merge | Pending |
+| Implementation | Implemented and verified with simulated Google responses |
+| Merge | [Confirmed](https://github.com/Caetanoag/muse-backend/pull/7) |
 
-- [ ] Connect a Google account via desktop OAuth and expose paginated, read-only YouTube playlist data.
-- [ ] Record automated checks and any required live or desktop validation.
+- [x] Connect a Google account via desktop OAuth and expose paginated, read-only YouTube playlist data.
+- [x] Record automated checks with simulated Google responses.
+- [ ] Verify live Google consent and playlist access with an authorized test account.
 
 ### 18 — Google Connection and YouTube Playlists
 
@@ -318,11 +319,12 @@ See the owning repository's `PRS.md` for PR details.
 | Owner | QuickMusic |
 | Branch | `feature-google-connection-playlists` |
 | Dependencies | 17 |
-| Implementation | Planned |
+| Implementation | Implemented and verified with simulated Google responses |
 | Merge | Pending |
 
-- [ ] Open Google consent in the system browser and browse playlists and their items in read-only mode.
-- [ ] Record automated checks and any required live or desktop validation.
+- [x] Open Google consent in the system browser and browse playlists and their items in read-only mode.
+- [x] Record automated checks with simulated Google responses.
+- [ ] Verify real consent and playlist browsing with an authorized Google test account.
 
 The combined release candidate must be exercised on Linux using the packaged
 backend. Verify lyrics during playback, local playback without network access,

@@ -14,7 +14,7 @@ int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
     QGuiApplication::setApplicationName("QuickMusic");
-    QGuiApplication::setApplicationVersion("1.2.0");
+    QGuiApplication::setApplicationVersion("1.3.0");
     QGuiApplication::setDesktopFileName("quickmusic");
     QGuiApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("quickmusic")));
 

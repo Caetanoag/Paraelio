@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(QuickMusic VERSION 1.2.0 LANGUAGES CXX)
+project(QuickMusic VERSION 1.3.0 LANGUAGES CXX)
 
 set(MUSE_BACKEND_DIR "" CACHE PATH "muse-backend checkout with a built dist/muse-backend")
 
@@ -27,6 +27,7 @@ qt_add_qml_module(quickmusic
         src/PlayerController.cpp src/PlayerController.h
         src/LyricsController.cpp src/LyricsController.h
         src/DownloadsController.cpp src/DownloadsController.h
+        src/GoogleController.cpp src/GoogleController.h
         src/AccountController.cpp src/AccountController.h
         src/PlaylistController.cpp src/PlaylistController.h
         src/PreferencesController.cpp src/PreferencesController.h
@@ -42,6 +43,7 @@ qt_add_qml_module(quickmusic
         qml/QueuePanel.qml
         qml/ActionButton.qml
         qml/AccountDialog.qml
+        qml/GoogleDialog.qml
         qml/PreferencesDialog.qml
         qml/PlaylistDialog.qml
         qml/PlaylistPicker.qml
@@ -97,6 +99,7 @@ if(BUILD_TESTING)
         src/PlayerController.cpp
         src/LyricsController.cpp
         src/DownloadsController.cpp
+        src/GoogleController.cpp
         src/SocketClient.cpp
         src/Artwork.cpp
     )
@@ -114,6 +117,7 @@ if(BUILD_TESTING)
         src/PlayerController.cpp
         src/LyricsController.cpp
         src/DownloadsController.cpp
+        src/GoogleController.cpp
         src/SocketClient.cpp
         src/Artwork.cpp
     )
@@ -190,6 +194,19 @@ if(BUILD_TESTING)
     target_link_libraries(downloads_test PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Test)
     add_test(NAME downloads COMMAND downloads_test)
     set_tests_properties(downloads PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+
+    qt_add_executable(google_test tests/GoogleTest.cpp)
+    qt_add_qml_module(google_test
+        URI GoogleTestUi
+        OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/GoogleTestUi"
+        SOURCES src/GoogleController.cpp src/GoogleController.h
+        QML_FILES qml/GoogleDialog.qml qml/Theme.qml qml/ActionButton.qml qml/Glyph.qml tests/GoogleWindow.qml
+    )
+    target_compile_features(google_test PRIVATE cxx_std_17)
+    target_include_directories(google_test PRIVATE src)
+    target_link_libraries(google_test PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Test)
+    add_test(NAME google COMMAND google_test)
+    set_tests_properties(google PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 
     qt_add_executable(appearance_test tests/AppearanceTest.cpp src/Appearance.cpp src/Appearance.h)
     target_compile_features(appearance_test PRIVATE cxx_std_17)

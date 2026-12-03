@@ -616,13 +616,13 @@ independently usable.
 
 ### Acceptance criteria
 
-- [ ] Fake IPC tests cover browser launch via an injectable hook, consent
+- [x] Fake IPC tests cover browser launch via an injectable hook, consent
   success and denial, cancellation, stale replies, disconnect, reconnect,
   playlist pagination, and an older backend.
 - [ ] A packaged Linux desktop run verifies real consent with an authorized
   test account, owned playlist and item browsing, reconnect after restart,
   disconnect, and the existing YouTube Music account flow.
-- [ ] Run a Linux Release build with `BUILD_TESTING=ON` and CTest. Record
+- [x] Run a Linux Release build with `BUILD_TESTING=ON` and CTest. Record
   automated results, real Google validation, and production eligibility
   separately. Run the packaged smoke checks against the exact bundled
   backend revision before release.
@@ -631,4 +631,14 @@ independently usable.
 
 Playlist editing, Google sign-in as a replacement for the existing playback
 session, playback through the official API, and download of items from Google
-playlists are out of scope. Verification is pending implementation.
+playlists are out of scope. The Linux Release build, all nine CTest targets, and eight Python tests
+passed. The account and playlist scenarios used simulated Google responses
+and tested the real QML rendering and browser-launch validation. Live Google
+account validation remains pending by request. A locally configured Desktop
+OAuth client is required to start consent.
+
+### Screenshots
+
+![Consent waiting state](docs/images/google-consent.png)
+
+![Read-only YouTube playlist browsing](docs/images/google-playlists.png)

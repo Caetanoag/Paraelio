@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.3.0]
+
+### Added
+
+- Connect a locally configured Google Desktop OAuth client from the account
+  dialog and browse official YouTube playlists and items with read-only access.
+- Show consent, denial, cancellation, timeout and expired authorization
+  states. Disconnect Google separately from the YouTube Music playback
+  account. The app requires a locally configured Desktop OAuth client.
+
 ## [1.2.0]
 
 ### Added
