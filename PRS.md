@@ -642,3 +642,115 @@ OAuth client is required to start consent.
 ![Consent waiting state](docs/images/google-consent.png)
 
 ![Read-only YouTube playlist browsing](docs/images/google-playlists.png)
+
+## PR 19 — Update QuickMusic from GitHub Releases
+
+Branch `feature-github-release-updates` → `main`
+
+Title `feat: update QuickMusic from GitHub Releases`
+
+Target release `v1.4.0`
+
+### Overview and motivation
+
+Users currently verify a GitHub archive manually and run its `install.sh`.
+The per-user `scripts/install-desktop.sh` rejects an occupied
+`quickmusic-installation` directory. Add a user-initiated path from Preferences
+to check, download, verify, and install a release without asking the user to
+uninstall first.
+
+### Dependencies
+
+- [QuickMusic's preceding roadmap feature](https://github.com/Caetanoag/quickmusic/pull/20)
+  is merged. Start the implementation branch from updated `main`.
+- Reuse the published Linux x86_64 archive, its SHA-256 checksum, and the
+  package's `build-info.json`. Packaging already records the versions and
+  source revisions of both QuickMusic and its bundled Muse Backend.
+- Reuse the per-user XDG installation root and the process ownership checks
+  in `PlayerController`. Updating the bundle requires only QuickMusic
+  repository changes.
+
+### Scope
+
+- Add **Check for updates** in Preferences. Query the public GitHub Releases
+  API asynchronously on request. Compare stable version tags numerically and
+  require a strictly newer version. Show available, up-to-date, incompatible,
+  rate-limited and retryable failure states. Display the current and candidate
+  versions and link to the release notes. Ignore drafts and prereleases.
+- Identify the expected Linux x86_64 release archive and checksum for that tag.
+  Download only the expected assets over HTTPS, with bounded redirects,
+  transfer size, disk use and timeouts. Show progress and allow cancellation
+  while downloading or preparing the update. Verify the SHA-256 and validate
+  the archive structure and build metadata before preparing installation.
+  Extract into a private staging directory without following archive links or
+  writing files outside the staging directory.
+- Enable installation only for the recognized, user-owned desktop installation.
+  Show the GitHub release link for portable, source-built, system-managed, and
+  unrecognized installations. Ask for confirmation before replacing files or
+  restarting. Use no privilege elevation and request no GitHub credentials.
+- Keep one installation transaction at a time. Stage the complete new bundle
+  before closing QuickMusic, shut down only the backend process it owns, and
+  keep the desktop launcher and icon functional. Commit the complete bundle as
+  one unit, with recovery if shutdown, replacement, or the first local startup
+  check fails. Keep the previous bundle until that check succeeds. Restart at
+  the stable launcher path and report whether the update completed or was
+  rolled back. Do not require YouTube Music sign-in or network availability
+  for the local startup check.
+- Preserve configuration, credentials, the offline library, and playback
+  session data. An independent backend stays running and remains independently
+  managed, so its version may still differ after QuickMusic is restarted.
+- Extend the release archive's installer with an explicit migration path for a
+  recognized v1.3.0 per-user installation. Document this one-time step from a
+  verified v1.4.0 archive, since v1.3.0 does not contain an in-app updater.
+  Verify that migrated installations can subsequently update from Preferences.
+
+### Acceptance criteria
+
+- [x] Controlled GitHub fixtures cover latest stable release selection, version
+  ordering, unsupported architectures or installation types, absent assets,
+  rate limits, cancellation, interrupted downloads, and checksum mismatch.
+- [x] Archive and installer tests reject unsupported paths, links, unexpected
+  files, and mismatched build metadata. Disk exhaustion, interrupted or
+  concurrent installation, failed shutdown, and failed startup leave a
+  runnable old or new bundle without a mixed-version installation.
+- [x] A packaged Linux test migrates a v1.3.0 per-user install, updates an
+  updater-enabled install to a controlled newer fixture, and checks restart and
+  rollback. Confirm desktop launcher and icon behavior, independent backend
+  preservation, and preservation of representative XDG user data.
+- [x] Run the Linux Release build, CTest, the installer and release-script
+  tests, and packaged smoke checks. Record local results and GitHub release
+  validation separately. Document how to check, install, and recover.
+
+### Out of scope and known limitations
+
+Automatic downloads or installation, prerelease channels, downgrades,
+delta updates, package-manager integration, and independent Muse Backend
+updates are out of scope. v1.4.0 introduces the updater. End-to-end testing
+of a newer candidate from within an updater-enabled app uses a controlled
+release fixture until a subsequent public release exists.
+
+### References
+
+- [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)
+- [QuickMusic v1.3.0 release package](https://github.com/Caetanoag/quickmusic/releases/tag/v1.3.0)
+
+### Verification results
+
+- Linux Release build and all ten CTest targets passed. The Qt fixture
+  covered version selection, unavailable assets, rate limits, cancellation,
+  incomplete downloads and dialog rendering.
+- Fourteen installer and publication tests passed. Installer checks covered
+  checksum and archive validation, write failure, interruption, exclusive
+  locking, and failed-startup rollback.
+- Verified the official v1.3.0 archive and migrated it to a locally packaged
+  v1.4.0. The installed helper verified the real archive, then applied a
+  controlled v1.4.1 fixture and restarted the launcher. Representative profile
+  data and a separately started Muse Backend process were preserved.
+- The bundled backend passed three packaged process tests using the exact
+  Muse Backend revision recorded in the local package. Public v1.4.0 release
+  validation follows the tag workflow, and a subsequent public upgrade
+  remains to be exercised when a newer release is published.
+
+### Screenshot
+
+![Preferences update dialog showing a controlled newer release](docs/images/github-update.png)
