@@ -473,3 +473,140 @@ accents. Disabled, invalid, and missing cases rendered the same default
 background sample. The queue dialog was also checked with a light palette.
 
 ![QuickMusic using a dark pywal-generated palette in Wayland](https://raw.githubusercontent.com/Caetanoag/quickmusic/fca20711820a967505b59a6606a4824d7555967c/docs/images/pywal-wayland.png)
+
+## PR 14 — Synchronized Lyrics Panel
+
+Branch `feature-synchronized-lyrics-panel` → `main`
+
+Title `feat: display synchronized lyrics during playback`
+
+### Motivation and dependencies
+
+PR 13 supplies the normalized lyrics contract. `PlayerController` already
+receives authoritative playback snapshots, and `qml/Stage.qml` owns the
+current-track view and seek control.
+
+### Scope
+
+- Add a toggleable, keyboard-accessible panel on the current-track view.
+  Fetch lyrics asynchronously when the panel is visible and track identity
+  changes. Present loading, synchronized, plain, instrumental, unavailable,
+  retryable error, and unsupported-backend states. Render lyrics as plain
+  text, preserving line breaks and Unicode direction. Show source attribution
+  when returned.
+- Highlight the last line whose timestamp is at or before the current playback
+  position. Follow the active line by default and let manual scrolling pause
+  following until the user resumes it or the track changes.
+- Use the playback clock from the latest backend snapshot. Advance locally
+  from a monotonic clock while playback advances, with bounded asynchronous
+  resynchronization while the panel is visible. Refresh after seeks, pause,
+  resume, buffering changes and reconnect. Reset playback anchors when the
+  backend instance or playback generation changes. Ignore stale responses.
+  Stop panel-specific timers and refreshes when the panel closes.
+- Update the user documentation and attach screenshots for timed and plain
+  lyrics.
+
+### Acceptance criteria
+
+- [ ] A fake backend and controlled clock cover timestamp boundaries, pause,
+  forward and backward seek, replay of the same track, late replies,
+  reconnection, and an older backend without lyrics support.
+- [ ] Real playback follows timed lines through pause, resume and seek, and
+  shows readable plain lyrics when timing is unavailable. A failed lookup
+  leaves playback and seeking usable.
+- [ ] Run a Linux Release build with `BUILD_TESTING=ON` and CTest. Record
+  real desktop validation separately.
+
+### Out of scope and verification
+
+Word-level karaoke, lyric editing and persistent lyrics are out of scope.
+Verification is pending implementation.
+
+## PR 16 — Downloads and Offline Library
+
+Branch `feature-offline-downloads-library` → `main`
+
+Title `feat: add downloads and an offline music library`
+
+### Motivation and dependencies
+
+PR 15 supplies source preview, download jobs, and saved-track playback.
+Reuse the existing asynchronous request and library navigation patterns.
+
+### Scope
+
+- Add a Downloads view that accepts a supported source link, previews the
+  recording and its license, and starts a transfer only after user action.
+  Show transfer progress, including unknown size, completion and actionable
+  errors. Provide cancel and retry actions with state reconciliation after
+  timeouts and reconnect.
+- List completed tracks with title, creator, source and license attribution.
+  Allow playback and removal from within the app. Confirm removal and apply
+  the backend's current-playback behavior. Give download actions only to
+  sources supported by the backend capability.
+- Restore jobs and completed tracks from backend snapshots after reconnect or
+  restart. Keep the view usable without external connectivity and give a
+  clear unsupported state for older backends. Update the user documentation
+  and attach screenshots of transfer and offline library states.
+
+### Acceptance criteria
+
+- [ ] Fake IPC tests cover preview rejection, transfer state changes, cancel,
+  retry, timeouts, removal, reconnect, and an older backend.
+- [ ] With the packaged backend, download a recording from the approved
+  source, restart with the network disabled, play it, and remove it. Verify
+  clearing the streaming cache leaves completed downloads available.
+- [ ] Run a Linux Release build with `BUILD_TESTING=ON` and CTest. Record the
+  real source and offline desktop validation independently.
+
+### Out of scope and verification
+
+Catalog search, batch downloads, and export or conversion are out of scope.
+Verification is pending implementation.
+
+## PR 18 — Google Connection and YouTube Playlists
+
+Branch `feature-google-connection-playlists` → `main`
+
+Title `feat: browse YouTube playlists with Google OAuth`
+
+### Motivation and dependencies
+
+PR 17 supplies the official OAuth and YouTube playlist IPC. Use the
+existing account dialog entry point and asynchronous IPC. Keep Google
+authorization and the browser-authenticated YouTube Music connection
+independently usable.
+
+### Scope
+
+- Add a Google connection action in the account UI. Open the validated
+  Google consent URL in the system browser. Show waiting, connected, denied,
+  cancelled, timed out, expired, misconfigured and unsupported states.
+  Provide cancel, reconnect and disconnect. Guard UI state against stale
+  attempts and backend restarts.
+- Add a read-only YouTube playlists view with paginated playlists and items.
+  Identify the official source in the UI. Show empty state, quota or network
+  errors and unavailable items. Clear connection-scoped data on disconnect
+  or account change.
+- Document setup, what access is requested, supported playlist data, and how
+  to disconnect. Attach screenshots of consent status and playlist browsing.
+  Ensure the UI works when Google client configuration is absent.
+
+### Acceptance criteria
+
+- [ ] Fake IPC tests cover browser launch via an injectable hook, consent
+  success and denial, cancellation, stale replies, disconnect, reconnect,
+  playlist pagination, and an older backend.
+- [ ] A packaged Linux desktop run verifies real consent with an authorized
+  test account, owned playlist and item browsing, reconnect after restart,
+  disconnect, and the existing YouTube Music account flow.
+- [ ] Run a Linux Release build with `BUILD_TESTING=ON` and CTest. Record
+  automated results, real Google validation, and production eligibility
+  separately. Run the packaged smoke checks against the exact bundled
+  backend revision before release.
+
+### Out of scope and verification
+
+Playlist editing, Google sign-in as a replacement for the existing playback
+session, playback through the official API, and download of items from Google
+playlists are out of scope. Verification is pending implementation.
