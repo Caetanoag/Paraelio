@@ -5,11 +5,14 @@ import fcntl
 import hashlib
 import json
 import os
+import resource
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import tarfile
 import tempfile
+import time
 import unittest
 
 
@@ -165,4 +168,35 @@ class UpdateInstallerTest(unittest.TestCase):
             fcntl.flock(handle, fcntl.LOCK_SH | fcntl.LOCK_NB)
             result = self.commit(stage, "1.4.0", check=False)
         self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.installed_version(), "QuickMusic 1.3.0")
+
+    def test_interrupted_wait_leaves_the_previous_bundle_runnable(self):
+        candidate = self.root / "new"
+        self.bundle(candidate, "1.4.0")
+        stage, _ = self.prepare(candidate, "1.4.0")
+        with subprocess.Popen(["sleep", "10"]) as launcher:
+            try:
+                with subprocess.Popen([HELPER, "commit", stage, "1.4.0", str(launcher.pid)],
+                                      env=self.env) as updater:
+                    time.sleep(.1)
+                    updater.terminate()
+                    updater.wait(timeout=3)
+            finally:
+                launcher.terminate()
+        self.assertEqual(self.installed_version(), "QuickMusic 1.3.0")
+
+    def test_staging_write_failure_preserves_existing_installation(self):
+        candidate = self.root / "new"
+        self.bundle(candidate, "1.4.0")
+        stage, _ = self.prepare(candidate, "1.4.0")
+        shutil.rmtree(stage / "bundle")
+
+        def limit_writes():
+            signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+            resource.setrlimit(resource.RLIMIT_FSIZE, (1024, 1024))
+
+        result = subprocess.run([HELPER, "prepare", stage, "1.4.0"], env=self.env,
+                                capture_output=True, text=True, timeout=15, preexec_fn=limit_writes)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("release file", result.stderr)
         self.assertEqual(self.installed_version(), "QuickMusic 1.3.0")
