@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.4.0]
+
+### Added
+
+- Check GitHub Releases in Preferences and download verified Linux x86_64
+  updates for the per-user desktop installation. Install QuickMusic and the
+  bundled Muse Backend together and restart from the existing launcher.
+- Migrate a v1.3.0 desktop installation with the v1.4.0 archive's installer
+  using `--update`. The update preserves user data and restores the previous
+  bundle if the replacement fails its local startup check.
+
 ## [1.3.0]
 
 ### Added

@@ -52,7 +52,7 @@ jobs:
       - name: Install Linux dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --yes dbus-daemon libegl-dev libgl-dev libmpv2 \
+          sudo apt-get install --yes dbus-daemon libegl-dev libgl-dev libmpv2 libarchive-dev \
             libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
             libxcb-randr0 libxcb-render0 libxcb-render-util0 libxcb-shape0 \
             libxcb-shm0 libxcb-sync1 libxcb-util1 libxcb-xfixes0 \
@@ -121,6 +121,12 @@ jobs:
           sha256sum --check -- *.sha256
           mkdir "$RUNNER_TEMP/extracted"
           tar -xzf ./*.tar.gz -C "$RUNNER_TEMP/extracted"
+
+      - name: Test the packaged updater
+        working-directory: quickmusic
+        env:
+          QUICKMUSIC_TEST_UPDATER: ${{ runner.temp }}/extracted/quickmusic-linux/bin/quickmusic-updater
+        run: python3 -m unittest discover -s tests -p test_update_installer.py -v
 
       - name: Test the packaged backend process
         working-directory: muse-backend

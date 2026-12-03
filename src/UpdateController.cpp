@@ -1,0 +1,297 @@
+#include "UpdateController.h"
+#include "UpdateInstall.h"
+#include "UpdatePackage.h"
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QNetworkReply>
+#include <QStorageInfo>
+#include <QSysInfo>
+#include <QTimer>
+
+namespace {
+const QUrl LatestRelease("https://api.github.com/repos/Caetanoag/quickmusic/releases/latest");
+const QString ReleaseRoot("https://github.com/Caetanoag/quickmusic/releases/");
+constexpr qint64 MetadataLimit = 1024 * 1024;
+
+bool secureUrl(const QUrl &url)
+{
+    return url.isValid() && url.scheme() == "https" && url.userInfo().isEmpty()
+        && url.port(443) == 443 && !url.hasFragment();
+}
+}
+
+UpdateController::UpdateController(bool eligible, QNetworkAccessManager *network)
+    : m_network(network ? network : new QNetworkAccessManager(this)), m_eligible(eligible)
+{
+    connect(&m_helper, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
+        if (m_state != "preparing")
+            return;
+        if (code == 0 && status == QProcess::NormalExit)
+            setState("ready");
+        else
+            fail(tr("Não foi possível verificar ou preparar o pacote de atualização."));
+    });
+    connect(&m_helper, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
+        if (m_state == "preparing" && error == QProcess::FailedToStart)
+            fail(tr("Não foi possível iniciar o verificador de atualizações."));
+    });
+}
+
+QString UpdateController::current() const
+{
+    return QCoreApplication::applicationVersion();
+}
+
+void UpdateController::setState(const QString &state)
+{
+    m_state = state;
+    emit changed();
+}
+
+void UpdateController::reset()
+{
+    if (m_reply) {
+        disconnect(m_reply, nullptr, this, nullptr);
+        m_reply->abort();
+        m_reply->deleteLater();
+        m_reply.clear();
+    }
+    m_output.close();
+    m_metadata.clear();
+    m_workspace.reset();
+    m_progress = 0;
+}
+
+void UpdateController::fail(const QString &message)
+{
+    reset();
+    m_message = message;
+    setState("error");
+}
+
+void UpdateController::check()
+{
+    if (m_reply || m_helper.state() != QProcess::NotRunning || m_state == "installing")
+        return;
+    reset();
+    m_message.clear();
+    m_candidate.clear();
+    m_releaseUrl = QUrl(ReleaseRoot);
+    m_checksumUrl.clear();
+    m_archiveUrl.clear();
+    m_archiveSize = 0;
+    setState("checking");
+    request(LatestRelease, Step::Metadata);
+}
+
+void UpdateController::request(const QUrl &url, Step step, int redirects)
+{
+    const auto host = url.host();
+    const auto expected = step == Step::Archive ? m_archiveUrl : m_checksumUrl;
+    if (!secureUrl(url) || redirects > 4
+        || (step == Step::Metadata ? url != LatestRelease
+            : url != expected && host != "release-assets.githubusercontent.com"
+              && host != "objects.githubusercontent.com")) {
+        fail(tr("O GitHub retornou um endereço de download inválido."));
+        return;
+    }
+
+    m_step = step;
+    m_received = 0;
+    QNetworkRequest request(url);
+    request.setTransferTimeout(15000);
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
+    request.setRawHeader("User-Agent", "QuickMusic/" + current().toUtf8());
+    request.setRawHeader("Accept-Encoding", "identity");
+    m_reply = m_network->get(request);
+    QTimer::singleShot(step == Step::Archive ? 300000 : 20000, m_reply, &QNetworkReply::abort);
+    m_reply->setReadBufferSize(128 * 1024);
+    connect(m_reply, &QNetworkReply::readyRead, this, &UpdateController::receive);
+    connect(m_reply, &QNetworkReply::finished, this, [this, url, redirects] { finished(url, redirects); });
+}
+
+void UpdateController::receive()
+{
+    while (m_reply && m_reply->bytesAvailable()) {
+        const auto data = m_reply->read(64 * 1024);
+        if (data.isEmpty())
+            break;
+        if (m_reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 200)
+            continue;
+        const auto limit = m_step == Step::Metadata ? MetadataLimit
+            : m_step == Step::Checksum ? 512 : m_archiveSize;
+        if (data.size() > limit - m_received) {
+            fail(tr("A resposta do GitHub ultrapassou o tamanho esperado."));
+            return;
+        }
+        m_received += data.size();
+        if (m_step == Step::Metadata)
+            m_metadata += data;
+        else if (m_output.write(data) != data.size()) {
+            fail(tr("Não foi possível gravar o pacote no disco."));
+            return;
+        }
+    }
+    if (m_step == Step::Archive && m_archiveSize > 0) {
+        m_progress = double(m_received) / double(m_archiveSize);
+        emit changed();
+    }
+}
+
+void UpdateController::finished(const QUrl &url, int redirects)
+{
+    receive();
+    if (!m_reply)
+        return;
+    auto *reply = m_reply.data();
+    m_reply.clear();
+    reply->deleteLater();
+    const auto target = reply->attribute(QNetworkRequest::RedirectionTargetAttribute);
+    const int code = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if (target.isValid() && code >= 300 && code < 400) {
+        request(url.resolved(target.toUrl()), m_step, redirects + 1);
+        return;
+    }
+
+    if (m_step == Step::Metadata && (code == 429 || code == 403)) {
+        m_message = tr("O GitHub limitou as consultas. Tente novamente mais tarde.");
+        setState("rate-limited");
+        return;
+    }
+    if (code != 200 || reply->error() != QNetworkReply::NoError) {
+        fail(tr("Não foi possível concluir a consulta ou o download do GitHub."));
+        return;
+    }
+    if (m_step == Step::Metadata) {
+        parseRelease();
+        return;
+    }
+    if (!m_output.flush() || (m_step == Step::Archive && m_received != m_archiveSize)) {
+        fail(tr("O download ficou incompleto."));
+        return;
+    }
+    m_output.close();
+    if (m_step == Step::Checksum) {
+        m_output.setFileName(m_workspace->filePath("download.tar.gz"));
+        if (!m_output.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
+            fail(tr("Não foi possível iniciar o download."));
+            return;
+        }
+        request(m_archiveUrl, Step::Archive);
+    } else {
+        prepare();
+    }
+}
+
+void UpdateController::parseRelease()
+{
+    const auto release = QJsonDocument::fromJson(m_metadata).object();
+    m_metadata.clear();
+    const auto tag = release.value("tag_name").toString();
+    if (!tag.startsWith('v') || !isStableUpdateVersion(tag.mid(1))
+        || release.value("draft").toBool() || release.value("prerelease").toBool()) {
+        fail(tr("O GitHub não retornou uma versão estável válida."));
+        return;
+    }
+    m_candidate = tag.mid(1);
+    m_releaseUrl = QUrl(ReleaseRoot + "tag/" + tag);
+    if (!isNewerUpdateVersion(m_candidate, current())) {
+        setState("current");
+        return;
+    }
+    const auto filename = "quickmusic-" + m_candidate + "-linux-x86_64.tar.gz";
+    const auto assets = release.value("assets").toArray();
+    for (const auto &entry : assets) {
+        const auto asset = entry.toObject();
+        const auto name = asset.value("name").toString();
+        if (name != filename && name != filename + ".sha256")
+            continue;
+        const auto url = QUrl(ReleaseRoot + "download/" + tag + "/" + name);
+        const auto size = asset.value("size").toInteger();
+        if (asset.value("browser_download_url").toString() != url.toString()
+            || asset.value("state").toString() != "uploaded" || size <= 0)
+            continue;
+        if (name == filename && size <= MaxUpdateArchiveSize) {
+            m_archiveUrl = url;
+            m_archiveSize = size;
+        } else if (name.endsWith(".sha256") && size <= 512) {
+            m_checksumUrl = url;
+        }
+    }
+    setState(m_eligible && QSysInfo::currentCpuArchitecture() == "x86_64"
+             && !m_checksumUrl.isEmpty() && !m_archiveUrl.isEmpty() ? "available" : "incompatible");
+}
+
+void UpdateController::download()
+{
+    if (m_state != "available")
+        return;
+    const auto directory = QFileInfo(updateInstallationRoot()).absolutePath();
+    const QStorageInfo storage(directory);
+    if (!storage.isValid() || storage.bytesAvailable() < m_archiveSize * 3) {
+        fail(tr("Espaço insuficiente para preparar a atualização."));
+        return;
+    }
+    m_workspace = std::make_unique<QTemporaryDir>(directory + "/.quickmusic-update-XXXXXX");
+    if (!m_workspace->isValid()) {
+        fail(tr("Não foi possível preparar o diretório da atualização."));
+        return;
+    }
+    m_output.setFileName(m_workspace->filePath("download.sha256"));
+    if (!m_output.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
+        fail(tr("Não foi possível gravar o checksum da atualização."));
+        return;
+    }
+    setState("downloading");
+    request(m_checksumUrl, Step::Checksum);
+}
+
+void UpdateController::prepare()
+{
+    setState("preparing");
+    m_helper.start(QCoreApplication::applicationDirPath() + "/quickmusic-updater",
+                   {"prepare", m_workspace->path(), m_candidate});
+}
+
+void UpdateController::cancel()
+{
+    if (m_state == "downloading" || m_state == "preparing" || m_state == "ready") {
+        if (m_helper.state() != QProcess::NotRunning) {
+            setState("cancelling");
+            connect(&m_helper, &QProcess::finished, this, [this] {
+                reset();
+                setState("available");
+            }, Qt::SingleShotConnection);
+            m_helper.kill();
+        } else {
+            reset();
+            setState("available");
+        }
+    }
+}
+
+void UpdateController::install()
+{
+    if (m_state != "ready")
+        return;
+    auto originalArgs = QCoreApplication::arguments().mid(1);
+    const auto resultAt = originalArgs.indexOf("--update-result");
+    if (resultAt >= 0 && resultAt + 1 < originalArgs.size()) {
+        originalArgs.removeAt(resultAt + 1);
+        originalArgs.removeAt(resultAt);
+    }
+    if (!QProcess::startDetached(QCoreApplication::applicationDirPath() + "/quickmusic-updater",
+                QStringList{"commit", m_workspace->path(), m_candidate,
+                            QString::number(QCoreApplication::applicationPid())} + originalArgs)) {
+        fail(tr("Não foi possível iniciar a instalação da atualização."));
+        return;
+    }
+    m_workspace->setAutoRemove(false);
+    setState("installing");
+    emit restartRequested();
+}

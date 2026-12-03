@@ -10,8 +10,8 @@ fail() {
 [ "$#" -le 1 ] || fail "use $0 --help"
 if [ "$#" -eq 1 ]; then
     case $1 in
-        --help) printf 'Usage: %s [--uninstall]\n' "$0"; exit 0 ;;
-        --uninstall) ;;
+        --help) printf 'Usage: %s [--uninstall | --update]\n' "$0"; exit 0 ;;
+        --uninstall | --update) ;;
         *) fail "use $0 --help" ;;
     esac
 fi
@@ -40,6 +40,7 @@ remove_files() {
         "$install_dir/bin/quickmusic-runtime/LICENSE" \
         "$install_dir/LICENSE" "$install_dir/ARTWORK.md" \
         "$install_dir/quickmusic.desktop" "$install_dir/quickmusic.png"
+    rm -f -- "$install_dir/build-info.json" "$install_dir/bin/quickmusic-updater"
     for dir in "$install_dir/bin/quickmusic-runtime" "$install_dir/bin"; do
         if [ -d "$dir" ]; then
             rmdir --ignore-fail-on-non-empty -- "$dir"
@@ -57,6 +58,9 @@ if [ "${1-}" = --uninstall ]; then
     [ -f "$install_dir/install.sh" ] && [ ! -L "$install_dir" ] && [ ! -L "$install_dir/install.sh" ] \
         && [ ! -L "$install_dir/bin" ] && [ ! -L "$install_dir/bin/quickmusic-runtime" ] \
         || fail "cannot identify an installation at $install_dir"
+    [ ! -L "$install_dir.lock" ] || fail 'invalid installation lock'
+    exec 9>> "$install_dir.lock"
+    flock -n 9 || fail 'close QuickMusic and any active update before uninstalling'
     remove_files
     printf 'Uninstalled QuickMusic.\n'
     exit 0
@@ -69,6 +73,17 @@ license_dir=$archive_dir/share/licenses/quickmusic
     && [ -s "$license_dir/LICENSE" ] && [ -s "$license_dir/ARTWORK.md" ] \
     && [ -s "$runtime/LICENSE" ] \
     || fail 'extract the complete QuickMusic archive before installing'
+
+if [ "${1-}" = --update ]; then
+    [ -x "$archive_dir/bin/quickmusic-updater" ] && [ -f "$archive_dir/build-info.json" ] \
+        || fail 'use a complete, verified release archive'
+    version=$(QT_QPA_PLATFORM=offscreen "$archive_dir/bin/quickmusic" --version)
+    case $version in
+        'QuickMusic '*) version=${version#QuickMusic } ;;
+        *) fail 'the release archive has an invalid version' ;;
+    esac
+    exec "$archive_dir/bin/quickmusic-updater" migrate "$archive_dir" "$version"
+fi
 
 mkdir -p -- "$data_dir"
 mkdir -- "$install_dir" || fail 'installation directory is occupied; uninstall QuickMusic first if installed'
@@ -86,5 +101,9 @@ ln -sT -- "$install_dir/quickmusic.png" "$icon"
 touch -- "$icon_theme"
 ln -sT -- "$install_dir/quickmusic.desktop" "$desktop_entry"
 install -m 755 -- "$archive_dir/install.sh" "$install_dir/install.sh"
+if [ -x "$archive_dir/bin/quickmusic-updater" ] && [ -f "$archive_dir/build-info.json" ]; then
+    install -m 755 -- "$archive_dir/bin/quickmusic-updater" "$install_dir/bin/quickmusic-updater"
+    install -m 644 -- "$archive_dir/build-info.json" "$install_dir/build-info.json"
+fi
 trap - 0 HUP INT TERM
 printf 'Installed QuickMusic in the application menu.\n'

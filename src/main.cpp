@@ -1,20 +1,25 @@
 #include "Appearance.h"
 #include "PlayerController.h"
+#include "UpdateController.h"
+#include "UpdateInstall.h"
 
 #include <QCommandLineParser>
 #include <QDir>
+#include <QFileInfo>
 #include <QFontDatabase>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QTextStream>
+#include <QTimer>
 
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
     QGuiApplication::setApplicationName("QuickMusic");
-    QGuiApplication::setApplicationVersion("1.3.0");
+    QGuiApplication::setApplicationVersion(QUICKMUSIC_VERSION);
     QGuiApplication::setDesktopFileName("quickmusic");
     QGuiApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("quickmusic")));
 
@@ -25,7 +30,11 @@ int main(int argc, char *argv[])
     const QCommandLineOption socketOption("socket", "Connect to a specific Unix socket.", "path",
                                           SocketClient::defaultPath());
     const QCommandLineOption fullscreenOption("fullscreen", "Start in fullscreen mode.");
-    parser.addOptions({socketOption, fullscreenOption});
+    QCommandLineOption probeOption("update-probe");
+    probeOption.setFlags(QCommandLineOption::HiddenFromHelp);
+    QCommandLineOption resultOption("update-result", {}, "status");
+    resultOption.setFlags(QCommandLineOption::HiddenFromHelp);
+    parser.addOptions({socketOption, fullscreenOption, probeOption, resultOption});
     parser.process(app);
 
     if (QFontDatabase::hasFamily("Noto Sans"))
@@ -36,8 +45,19 @@ int main(int argc, char *argv[])
     if (!parser.isSet(socketOption))
         backendPath = QDir(app.applicationDirPath()).filePath(QStringLiteral(QUICKMUSIC_BACKEND_PATH));
 #endif
+    const bool probing = parser.isSet(probeOption);
+    const auto installRoot = updateInstallationRoot();
+    const auto executable = QFileInfo(app.applicationFilePath()).canonicalFilePath();
+    const bool managed = !probing && executable == installRoot + "/bin/quickmusic"
+        && isManagedInstallation(installRoot);
+    if (managed && lockUpdateInstallation(false) == -1) {
+        QTextStream(stderr) << "QuickMusic is being updated or its installation lock is unavailable.\n";
+        return 1;
+    }
+    UpdateController updater(managed && QFileInfo(app.applicationDirPath() + "/quickmusic-updater").isExecutable());
     Appearance appearance;
     PlayerController controller(parser.value(socketOption), backendPath);
+    QObject::connect(&updater, &UpdateController::restartRequested, &controller, &PlayerController::shutdown);
     app.setQuitOnLastWindowClosed(false);
     QObject::connect(&app, &QGuiApplication::lastWindowClosed, &controller, &PlayerController::shutdown);
     QObject::connect(&controller, &PlayerController::shutdownFinished, &app, &QCoreApplication::quit,
@@ -46,12 +66,26 @@ int main(int argc, char *argv[])
     QQmlEngine::setObjectOwnership(&appearance, QQmlEngine::CppOwnership);
     QQmlApplicationEngine engine;
     engine.addImageProvider("artwork", controller.createArtworkProvider());
-    engine.setInitialProperties({{"player", QVariant::fromValue(&controller)},
+    engine.setInitialProperties({{"updater", QVariant::fromValue(&updater)},
+                                 {"startupProbe", probing},
+                                 {"player", QVariant::fromValue(&controller)},
                                  {"appearance", QVariant::fromValue(&appearance)},
                                  {"startFullscreen", parser.isSet(fullscreenOption)}});
     engine.loadFromModule("QuickMusic", "Main");
     if (engine.rootObjects().isEmpty())
         return 1;
 
+    if (probing) {
+        QTextStream(stdout) << "QuickMusic " << app.applicationVersion() << '\n';
+        return 0;
+    }
+    if (parser.isSet(resultOption)) {
+        const auto outcome = parser.value(resultOption);
+        QTimer::singleShot(0, &controller, [&controller, outcome] {
+            emit controller.notice(outcome == "success" ? QObject::tr("O QuickMusic foi atualizado.")
+                : outcome == "rollback" ? QObject::tr("A atualização falhou. A versão anterior foi restaurada.")
+                : QObject::tr("Não foi possível instalar a atualização."));
+        });
+    }
     return app.exec();
 }
