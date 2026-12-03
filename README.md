@@ -37,8 +37,8 @@ The application separates the graphical interface from playback and account mana
 | Keyboard navigation      | Search, queue navigation, playback controls and fullscreen shortcuts.                |
 | Backend integration      | Reuse an existing backend service or start the bundled executable automatically.     |
 
-<img src="assets/queue.png" alt="Playback queue" height="420">
-<img src="assets/search.png" alt="Music search" height="420">
+<img src="assets/queue.png" alt="Playback queue">
+<img src="assets/search.png" alt="Music search">
 
 ## Getting started
 
