@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(QuickMusic VERSION 1.1.0 LANGUAGES CXX)
+project(QuickMusic VERSION 1.2.0 LANGUAGES CXX)
 
 set(MUSE_BACKEND_DIR "" CACHE PATH "muse-backend checkout with a built dist/muse-backend")
 
@@ -26,6 +26,7 @@ qt_add_qml_module(quickmusic
     SOURCES
         src/PlayerController.cpp src/PlayerController.h
         src/LyricsController.cpp src/LyricsController.h
+        src/DownloadsController.cpp src/DownloadsController.h
         src/AccountController.cpp src/AccountController.h
         src/PlaylistController.cpp src/PlaylistController.h
         src/PreferencesController.cpp src/PreferencesController.h
@@ -35,6 +36,8 @@ qt_add_qml_module(quickmusic
         qml/Theme.qml
         qml/Stage.qml
         qml/LyricsPanel.qml
+        qml/DownloadsDialog.qml
+        qml/DownloadRow.qml
         qml/BrowserPanel.qml
         qml/QueuePanel.qml
         qml/ActionButton.qml
@@ -93,6 +96,7 @@ if(BUILD_TESTING)
         src/PreferencesController.cpp
         src/PlayerController.cpp
         src/LyricsController.cpp
+        src/DownloadsController.cpp
         src/SocketClient.cpp
         src/Artwork.cpp
     )
@@ -109,6 +113,7 @@ if(BUILD_TESTING)
         src/PreferencesController.cpp
         src/PlayerController.cpp
         src/LyricsController.cpp
+        src/DownloadsController.cpp
         src/SocketClient.cpp
         src/Artwork.cpp
     )
@@ -171,6 +176,20 @@ if(BUILD_TESTING)
     target_link_libraries(lyrics_test PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Test)
     add_test(NAME lyrics COMMAND lyrics_test)
     set_tests_properties(lyrics PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+
+    qt_add_executable(downloads_test tests/DownloadsTest.cpp)
+    qt_add_qml_module(downloads_test
+        URI DownloadsTestUi
+        OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/DownloadsTestUi"
+        SOURCES src/DownloadsController.cpp src/DownloadsController.h
+        QML_FILES qml/DownloadsDialog.qml qml/DownloadRow.qml qml/Theme.qml qml/ActionButton.qml
+            qml/Glyph.qml tests/DownloadsWindow.qml
+    )
+    target_compile_features(downloads_test PRIVATE cxx_std_17)
+    target_include_directories(downloads_test PRIVATE src)
+    target_link_libraries(downloads_test PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Test)
+    add_test(NAME downloads COMMAND downloads_test)
+    set_tests_properties(downloads PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 
     qt_add_executable(appearance_test tests/AppearanceTest.cpp src/Appearance.cpp src/Appearance.h)
     target_compile_features(appearance_test PRIVATE cxx_std_17)

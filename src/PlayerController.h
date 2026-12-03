@@ -2,6 +2,7 @@
 
 #include "AccountController.h"
 #include "Artwork.h"
+#include "DownloadsController.h"
 #include "LyricsController.h"
 #include "PlaylistController.h"
 #include "PreferencesController.h"
@@ -42,6 +43,7 @@ class PlayerController final : public QObject
     Q_PROPERTY(bool accountMissing READ accountMissing NOTIFY accountChanged FINAL)
     Q_PROPERTY(AccountController *account READ account CONSTANT FINAL)
     Q_PROPERTY(PlaylistController *playlists READ playlists CONSTANT FINAL)
+    Q_PROPERTY(DownloadsController *downloads READ downloads CONSTANT FINAL)
     Q_PROPERTY(LyricsController *lyrics READ lyrics CONSTANT FINAL)
     Q_PROPERTY(PreferencesController *preferences READ preferences CONSTANT FINAL)
 
@@ -81,6 +83,7 @@ public:
     bool accountMissing() const { return m_account.status() == AccountController::SignedOut; }
     AccountController *account() { return &m_account; }
     PlaylistController *playlists() { return &m_playlists; }
+    DownloadsController *downloads() { return &m_downloads; }
     LyricsController *lyrics() { return &m_lyrics; }
     PreferencesController *preferences() { return &m_preferences; }
 
@@ -168,6 +171,7 @@ private:
     AccountController m_account;
     PlaylistController m_playlists;
     PreferencesController m_preferences;
+    DownloadsController m_downloads;
     LyricsController m_lyrics;
     Artwork m_artwork;
     QProcess m_backend;

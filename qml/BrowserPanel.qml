@@ -310,10 +310,10 @@ Rectangle {
                     accent: panel.accent
                     available: panel.player.connected && (showActions
                         ? panel.player.playlists.canEdit : !panel.player.busy)
-                    canQueue: !!entry.videoId
-                    canStartRadio: !!entry.videoId
+                    canQueue: !!entry.videoId && !entry.offline
+                    canStartRadio: !!entry.videoId && !entry.offline
                     showActions: panel.playlistLibrary && entry.kind === "playlist" && !!entry.browseId
-                    showPlaylistActions: !!entry.videoId
+                    showPlaylistActions: !!entry.videoId && !entry.offline
                     playlistActionsEnabled: panel.player.playlists.canEdit && !panel.player.loading
                     highlighted: results.activeFocus && results.currentIndex === index
                     actionLabel: showActions ? qsTr("Gerenciar playlist") : qsTr("Adicionar à fila")
