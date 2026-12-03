@@ -83,6 +83,8 @@ int main(int argc, char *argv[])
         const auto outcome = parser.value(resultOption);
         QTimer::singleShot(0, &controller, [&controller, outcome] {
             emit controller.notice(outcome == "success" ? QObject::tr("O QuickMusic foi atualizado.")
+                : outcome == "rollback-cache" ? QObject::tr("O cache do muse-backend está indisponível ou sem espaço. "
+                                                             "A versão anterior foi restaurada.")
                 : outcome == "rollback" ? QObject::tr("A atualização falhou. A versão anterior foi restaurada.")
                 : QObject::tr("Não foi possível instalar a atualização."));
         });

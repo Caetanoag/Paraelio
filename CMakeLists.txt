@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(QuickMusic VERSION 1.4.0 LANGUAGES CXX)
+project(QuickMusic VERSION 1.4.1 LANGUAGES CXX)
 
 set(MUSE_BACKEND_DIR "" CACHE PATH "muse-backend checkout with a built dist/muse-backend")
 

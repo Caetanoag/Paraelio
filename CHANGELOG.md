@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.4.1]
+
+### Fixed
+
+- Extract the bundled Muse Backend in a private user cache when launching
+  QuickMusic or checking an update. Report when the cache is unavailable or
+  out of space.
+- If v1.4.0 cannot verify the update because its temporary directory is
+  unwritable, run `./install.sh --update` from the verified v1.4.1 archive.
+
 ## [1.4.0]
 
 ### Added

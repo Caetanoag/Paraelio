@@ -1,4 +1,5 @@
 #include "UpdateController.h"
+#include "BackendExtraction.h"
 #include "UpdateInstall.h"
 #include "UpdatePackage.h"
 
@@ -33,6 +34,8 @@ UpdateController::UpdateController(bool eligible, QNetworkAccessManager *network
             return;
         if (code == 0 && status == QProcess::NormalExit)
             setState("ready");
+        else if (code == BackendExtractionError && status == QProcess::NormalExit)
+            fail(tr("O cache para extrair o muse-backend está indisponível ou sem espaço."));
         else
             fail(tr("Não foi possível verificar ou preparar o pacote de atualização."));
     });

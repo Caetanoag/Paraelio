@@ -1,3 +1,4 @@
+#include "BackendExtraction.h"
 #include "UpdateInstall.h"
 #include "UpdatePackage.h"
 
@@ -22,18 +23,31 @@
 #include <unistd.h>
 
 namespace {
-int fail(const QString &message)
+enum class StartupCheck { Passed, Failed, CacheUnavailable };
+
+constexpr auto CacheDiagnostic = "The cache for extracting the bundled muse-backend is unavailable or out of space.";
+
+int fail(const QString &message, int code = 1)
 {
     QTextStream(stderr) << message << '\n';
-    return 1;
+    return code;
 }
 
-QString probe(const QString &executable, const QString &argument, const QString &workspace)
+struct ProbeResult
+{
+    QString output;
+    bool cacheUnavailable = false;
+};
+
+ProbeResult probe(const QString &executable, const QString &argument, const QString &workspace,
+                  bool bundledBackend = false)
 {
     QTemporaryDir data(workspace + "/probe-XXXXXX");
     if (!data.isValid())
         return {};
     auto environment = QProcessEnvironment::systemEnvironment();
+    if (bundledBackend && !setBackendExtractionEnvironment(environment))
+        return {{}, true};
     for (const auto *name : {"XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR"})
         environment.insert(QLatin1String(name), data.path());
     environment.insert("QT_QPA_PLATFORM", "offscreen");
@@ -48,22 +62,34 @@ QString probe(const QString &executable, const QString &argument, const QString 
         return {};
     }
     if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0)
-        return {};
-    return QString::fromUtf8(process.readAllStandardOutput()).trimmed();
+        return {{}, bundledBackend && backendExtractionFailed(process.readAllStandardError())};
+    return {QString::fromUtf8(process.readAllStandardOutput()).trimmed()};
 }
 
-bool healthy(const QString &root, const QString &version, const QString &workspace)
+StartupCheck checkStartup(const QString &root, const QString &version, const QString &workspace)
 {
     QFile file(root + "/build-info.json");
     if (!file.open(QIODevice::ReadOnly) || file.size() > 4096)
-        return false;
+        return StartupCheck::Failed;
     const auto metadata = QJsonDocument::fromJson(file.readAll()).object();
     const auto backendVersion = metadata.value("muse_backend").toObject().value("version").toString();
-    return metadata.value("quickmusic").toObject().value("version").toString() == version
-        && !backendVersion.isEmpty()
-        && probe(root + "/bin/quickmusic", "--update-probe", workspace) == "QuickMusic " + version
-        && probe(root + "/bin/quickmusic-runtime/muse-backend", "--version", workspace)
-           == "muse-backend, version " + backendVersion;
+    if (metadata.value("quickmusic").toObject().value("version").toString() != version
+        || backendVersion.isEmpty()
+        || probe(root + "/bin/quickmusic", "--update-probe", workspace).output != "QuickMusic " + version)
+        return StartupCheck::Failed;
+
+    const auto backend = probe(root + "/bin/quickmusic-runtime/muse-backend", "--version", workspace, true);
+    if (backend.cacheUnavailable)
+        return StartupCheck::CacheUnavailable;
+    return backend.output == "muse-backend, version " + backendVersion
+        ? StartupCheck::Passed : StartupCheck::Failed;
+}
+
+int reportStartupCheck(StartupCheck check)
+{
+    if (check == StartupCheck::CacheUnavailable)
+        return fail(CacheDiagnostic, BackendExtractionError);
+    return check == StartupCheck::Passed ? 0 : fail("The new release failed its startup check.");
 }
 
 bool exchange(const QString &first, const QString &second)
@@ -132,14 +158,17 @@ int commit(const QString &workspace, const QString &version, bool restart, const
 
     QString outcome = "failed";
     bool preserveBackup = false;
-    const auto active = probe(root + "/bin/quickmusic", "--version", workspace);
+    bool cacheUnavailable = false;
+    const auto active = probe(root + "/bin/quickmusic", "--version", workspace).output;
     if (isManagedInstallation(root) && active.startsWith("QuickMusic ")
         && isNewerUpdateVersion(version, active.mid(11))
         && QFileInfo(stage).canonicalFilePath() == stage && exchange(stage, root)) {
-        if (healthy(root, version, workspace)) {
+        const auto check = checkStartup(root, version, workspace);
+        cacheUnavailable = check == StartupCheck::CacheUnavailable;
+        if (check == StartupCheck::Passed) {
             outcome = "success";
         } else if (exchange(stage, root)) {
-            outcome = "rollback";
+            outcome = cacheUnavailable ? "rollback-cache" : "rollback";
         } else {
             preserveBackup = true;
         }
@@ -150,9 +179,13 @@ int commit(const QString &workspace, const QString &version, bool restart, const
         QProcess::startDetached(root + "/bin/quickmusic", arguments + QStringList{"--update-result", outcome});
     if (!preserveBackup)
         QDir(workspace).removeRecursively();
+    if (preserveBackup)
+        return fail("The previous bundle remains in " + stage
+                    + (cacheUnavailable ? QStringLiteral("\n") + CacheDiagnostic : QString()));
+    if (cacheUnavailable)
+        return fail(CacheDiagnostic, BackendExtractionError);
     if (outcome != "success")
-        return fail(preserveBackup ? "The previous bundle remains in " + stage
-                                    : "The installation was not updated.");
+        return fail("The installation was not updated.");
     return 0;
 }
 }
@@ -175,8 +208,9 @@ int main(int argc, char **argv)
         const auto error = stageDesktopBundle(args.at(2), workspace.filePath("bundle"), version);
         if (!error.isEmpty())
             return fail(error);
-        if (!healthy(workspace.filePath("bundle"), version, workspace.path()))
-            return fail("The new release failed its startup check.");
+        const int check = reportStartupCheck(checkStartup(workspace.filePath("bundle"), version, workspace.path()));
+        if (check != 0)
+            return check;
         workspace.setAutoRemove(false);
         return commit(workspace.path(), version, false, {});
     }
@@ -189,8 +223,7 @@ int main(int argc, char **argv)
                                                 version, workspace + "/bundle");
         if (!error.isEmpty())
             return fail(error);
-        return healthy(workspace + "/bundle", version, workspace) ? 0
-            : fail("The new release failed its startup check.");
+        return reportStartupCheck(checkStartup(workspace + "/bundle", version, workspace));
     }
     if (command == "commit" && args.size() >= 5) {
         bool validParent = false;
