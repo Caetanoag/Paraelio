@@ -508,19 +508,30 @@ current-track view and seek control.
 
 ### Acceptance criteria
 
-- [ ] A fake backend and controlled clock cover timestamp boundaries, pause,
+- [x] A fake backend and controlled clock cover timestamp boundaries, pause,
   forward and backward seek, replay of the same track, late replies,
   reconnection, and an older backend without lyrics support.
-- [ ] Real playback follows timed lines through pause, resume and seek, and
+- [x] Real playback follows timed lines through pause, resume and seek, and
   shows readable plain lyrics when timing is unavailable. A failed lookup
   leaves playback and seeking usable.
-- [ ] Run a Linux Release build with `BUILD_TESTING=ON` and CTest. Record
+- [x] Run a Linux Release build with `BUILD_TESTING=ON` and CTest. Record
   real desktop validation separately.
 
 ### Out of scope and verification
 
 Word-level karaoke, lyric editing and persistent lyrics are out of scope.
-Verification is pending implementation.
+The Linux Release build and all seven CTest targets passed. The lyrics
+test renders timed and plain fixtures in Qt and checks clock transitions,
+stale replies, and older backends. A separate real Linux IPC test played
+a local WAV through libmpv, fetched timed LRCLIB lyrics, and verified
+pause, resume, and forward and backward seeks. The desktop rendering test
+used fixtures for plain lyrics and did not require a YouTube Music account.
+
+### Screenshots
+
+![Timed lyric lines](docs/images/synchronized-lyrics.png)
+
+![Plain lyrics without timestamps](docs/images/plain-lyrics.png)
 
 ## PR 16 — Downloads and Offline Library
 

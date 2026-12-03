@@ -13,6 +13,7 @@ Item {
     readonly property bool hasTrack: !!player.track.videoId
     readonly property bool canControl: player.connected && !player.busy
     readonly property bool canPlay: canControl && (hasTrack || player.queueLength > 0)
+    property bool lyricsOpen: false
     readonly property int controlDiameter: width < 560 ? 49 : 58
 
     function focusPlay(): void { playButton.forceActiveFocus() }
@@ -31,6 +32,7 @@ Item {
 
         Item {
             id: coverStage
+            visible: !stage.lyricsOpen
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredWidth: Math.min(410, stage.width - 54, Math.max(162, stage.height - 256))
             Layout.preferredHeight: width
@@ -95,6 +97,16 @@ Item {
                 width: Math.min(48, coverStage.coverSize * 0.26)
                 height: width
             }
+        }
+
+        LyricsPanel {
+            id: lyricsPanel
+            Layout.alignment: Qt.AlignHCenter
+            Layout.preferredWidth: Math.min(520, stage.width - 44)
+            Layout.preferredHeight: Math.min(410, Math.max(140, stage.height - 245))
+            visible: stage.lyricsOpen && stage.visible
+            lyrics: stage.player.lyrics
+            accent: stage.accent
         }
 
         Text {
@@ -311,6 +323,23 @@ Item {
                 text: qsTr("Iniciar rádio")
                 enabled: stage.canControl && !!stage.player.track.videoId
                 onClicked: stage.player.startRadio(stage.player.track.videoId)
+            }
+
+            ActionButton {
+                id: lyricsButton
+                diameter: 34
+                text: qsTr("Letra")
+                showLabel: true
+                selected: stage.lyricsOpen
+                accent: stage.accent
+                enabled: stage.hasTrack || stage.lyricsOpen
+                onClicked: {
+                    stage.lyricsOpen = !stage.lyricsOpen
+                    if (stage.lyricsOpen)
+                        lyricsPanel.forceActiveFocus()
+                    else
+                        lyricsButton.forceActiveFocus()
+                }
             }
 
             ActionButton {

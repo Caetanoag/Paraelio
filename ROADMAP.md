@@ -266,11 +266,11 @@ See the owning repository's `PRS.md` for PR details.
 | Owner | QuickMusic |
 | Branch | `feature-synchronized-lyrics-panel` |
 | Dependencies | 13 |
-| Implementation | Planned |
+| Implementation | Implemented and verified |
 | Merge | Pending |
 
-- [ ] Display lyrics for the current track and follow the playback position through pauses, seeks, and track changes.
-- [ ] Record automated checks and any required live or desktop validation.
+- [x] Display lyrics for the current track and follow the playback position through pauses, seeks, and track changes.
+- [x] Record automated checks and any required live or desktop validation.
 
 ### 15 — Authorized Downloads and Offline Playback
 
