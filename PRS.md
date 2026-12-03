@@ -562,18 +562,29 @@ Reuse the existing asynchronous request and library navigation patterns.
 
 ### Acceptance criteria
 
-- [ ] Fake IPC tests cover preview rejection, transfer state changes, cancel,
+- [x] Fake IPC tests cover preview rejection, transfer state changes, cancel,
   retry, timeouts, removal, reconnect, and an older backend.
-- [ ] With the packaged backend, download a recording from the approved
+- [x] With the packaged backend, download a recording from the approved
   source, restart with the network disabled, play it, and remove it. Verify
   clearing the streaming cache leaves completed downloads available.
-- [ ] Run a Linux Release build with `BUILD_TESTING=ON` and CTest. Record the
+- [x] Run a Linux Release build with `BUILD_TESTING=ON` and CTest. Record the
   real source and offline desktop validation independently.
 
 ### Out of scope and verification
 
 Catalog search, batch downloads, and export or conversion are out of scope.
-Verification is pending implementation.
+A Linux Release build with the bundled backend and all eight CTest targets
+passed. Download dialog tests cover rejected previews, delayed replies,
+cancellation, retry, play, remove and older backends. The standalone binary
+downloaded an original CC0 recording from Wikimedia Commons, retained it
+after clearing the streaming cache, and played it in a network namespace
+without Internet access after restart. Screenshots use UI fixtures.
+
+### Screenshots
+
+![Download transfer progress](docs/images/download-progress.png)
+
+![Completed track in the offline library](docs/images/offline-library.png)
 
 ## PR 18 — Google Connection and YouTube Playlists
 
