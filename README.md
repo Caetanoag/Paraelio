@@ -50,7 +50,8 @@ preserves account settings, sessions, history, and cache.
 The installer needs a shell and GNU coreutils. Install a Qt runtime at least
 as recent as the Qt version used to build the archive, with the QML modules
 listed under [Build](#build) and the Qt platform plugin for your Wayland or
-X11 session. The bundled backend needs the system `libmpv.so.2` library.
+X11 session. The bundled backend needs the system `libmpv.so.2` library. QuickMusic's updater
+uses the system libarchive library and the installer uses `flock` from util-linux.
 Install these dependencies using your distribution's packages.
 
 The archive install and removal were tested on Arch Linux x86_64 with Qt
@@ -58,10 +59,33 @@ The archive install and removal were tested on Arch Linux x86_64 with Qt
 GIO and GTK. Interactive Wayland and X11 menu launch and close checks are
 pending.
 
+## Update from GitHub Releases
+
+In the per-user desktop installation, open **Preferences → Check for updates**.
+QuickMusic shows the installed and latest stable versions and links to the
+release notes. Choose **Download**, then confirm **Install and restart** after
+the package is verified. The updater replaces QuickMusic and its bundled
+backend together. It keeps configuration, credentials and your offline library
+in their existing locations. Independent backends keep running.
+
+To migrate a v1.3.0 per-user installation, download the v1.4.0 Linux x86_64
+release archive and its SHA-256 file. Verify the archive, extract it, close
+all QuickMusic windows, and run `./quickmusic-linux/install.sh --update` from
+the directory where you extracted the archive. Later versions can be
+installed through Preferences. Portable, source-built and system-managed
+installations can open the GitHub release page to follow their usual update
+procedure.
+
+If validation or download fails, retry the update from Preferences. If the
+new package fails its local startup check after replacement, QuickMusic
+restores the previous bundle and reports the result after restart. The update
+requires an installation filesystem with atomic directory exchange support.
+Use the release archive and regular user permissions for the whole process.
+
 ## Build
 
-Install CMake 3.21 or newer, a C++17 compiler, and Qt 6.7 or newer with Qt
-Network and the `QtQuick`, `QtQuick.Controls`, `QtQuick.Layouts`,
+Install CMake 3.21 or newer, a C++17 compiler, libarchive development files,
+and Qt 6.7 or newer with Qt Network and the `QtQuick`, `QtQuick.Controls`, `QtQuick.Layouts`,
 `QtQuick.Effects`, and `QtQuick.Shapes` QML modules.
 
 ```sh
