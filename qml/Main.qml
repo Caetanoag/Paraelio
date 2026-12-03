@@ -9,6 +9,8 @@ ApplicationWindow {
     id: window
 
     required property PlayerController player
+    required property UpdateController updater
+    property bool startupProbe: false
     required property Appearance appearance
     required property bool startFullscreen
     readonly property bool onStage: player.section === "now"
@@ -55,6 +57,8 @@ ApplicationWindow {
     }
 
     Component.onCompleted: {
+        if (startupProbe)
+            return
         Theme.colors = appearance.colors
         if (Theme.active) {
             palette.window = Theme.colors.surface
@@ -522,6 +526,19 @@ ApplicationWindow {
         width: Math.min(500, window.width - 32)
         preferences: window.player.preferences
         appearance: window.appearance
+        accent: window.accent
+        onUpdatesRequested: {
+            preferencesDialog.close()
+            updateDialog.open()
+            window.updater.check()
+        }
+    }
+
+    UpdateDialog {
+        id: updateDialog
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(510, window.width - 32)
+        updater: window.updater
         accent: window.accent
     }
 

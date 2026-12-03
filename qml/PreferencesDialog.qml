@@ -9,6 +9,7 @@ Dialog {
     required property PreferencesController preferences
     required property Appearance appearance
     required property color accent
+    signal updatesRequested()
     property bool confirmingClear: false
     readonly property bool editable: preferences.connected && preferences.loaded
         && !preferences.busy && !confirmingClear
@@ -75,6 +76,13 @@ Dialog {
             visible: text.length > 0
             text: dialog.appearance.message
             wrapMode: Text.WordWrap
+        }
+
+        ActionButton {
+            text: qsTr("Verificar atualizações")
+            showLabel: true
+            accent: dialog.accent
+            onClicked: dialog.updatesRequested()
         }
 
         ColumnLayout {

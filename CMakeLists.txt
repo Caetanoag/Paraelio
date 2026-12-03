@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(QuickMusic VERSION 1.3.0 LANGUAGES CXX)
+project(QuickMusic VERSION 1.4.0 LANGUAGES CXX)
 
 set(MUSE_BACKEND_DIR "" CACHE PATH "muse-backend checkout with a built dist/muse-backend")
 
@@ -8,6 +8,14 @@ qt_standard_project_setup(REQUIRES 6.7)
 if(Qt6_VERSION VERSION_GREATER_EQUAL 6.8)
     qt_policy(SET QTP0004 NEW)
 endif()
+
+find_package(LibArchive REQUIRED)
+add_library(quickmusic_update_files STATIC src/UpdateInstall.cpp src/UpdatePackage.cpp)
+target_compile_features(quickmusic_update_files PUBLIC cxx_std_17)
+target_link_libraries(quickmusic_update_files PUBLIC Qt6::Core PRIVATE LibArchive::LibArchive)
+
+qt_add_executable(quickmusic-updater src/UpdateHelper.cpp)
+target_link_libraries(quickmusic-updater PRIVATE quickmusic_update_files)
 
 qt_add_executable(quickmusic
     src/main.cpp
@@ -18,7 +26,8 @@ qt_add_executable(quickmusic
 )
 target_compile_features(quickmusic PRIVATE cxx_std_17)
 target_include_directories(quickmusic PRIVATE src)
-target_link_libraries(quickmusic PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Network)
+target_link_libraries(quickmusic PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Network quickmusic_update_files)
+target_compile_definitions(quickmusic PRIVATE QUICKMUSIC_VERSION="${PROJECT_VERSION}")
 
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(quickmusic
@@ -32,6 +41,7 @@ qt_add_qml_module(quickmusic
         src/PlaylistController.cpp src/PlaylistController.h
         src/PreferencesController.cpp src/PreferencesController.h
         src/Appearance.cpp src/Appearance.h
+        src/UpdateController.cpp src/UpdateController.h
     QML_FILES
         qml/Main.qml
         qml/Theme.qml
@@ -45,6 +55,7 @@ qt_add_qml_module(quickmusic
         qml/AccountDialog.qml
         qml/GoogleDialog.qml
         qml/PreferencesDialog.qml
+        qml/UpdateDialog.qml
         qml/PlaylistDialog.qml
         qml/PlaylistPicker.qml
         qml/TrackRow.qml
@@ -82,6 +93,7 @@ if(NOT MUSE_BACKEND_DIR STREQUAL "")
     install(PROGRAMS "${backend_build_dir}/muse-backend" DESTINATION "${CMAKE_INSTALL_BINDIR}/${backend_runtime_dir}")
     install(FILES "${backend_build_dir}/LICENSE" DESTINATION "${CMAKE_INSTALL_BINDIR}/${backend_runtime_dir}")
     if(CMAKE_INSTALL_BINDIR STREQUAL "bin")
+        install(TARGETS quickmusic-updater RUNTIME DESTINATION bin)
         install(PROGRAMS scripts/install-desktop.sh DESTINATION . RENAME install.sh)
         install(FILES assets/quickmusic.desktop assets/quickmusic.png DESTINATION share/quickmusic)
     endif()
@@ -207,6 +219,11 @@ if(BUILD_TESTING)
     target_link_libraries(google_test PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Test)
     add_test(NAME google COMMAND google_test)
     set_tests_properties(google PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+
+    qt_add_executable(update_test tests/UpdateControllerTest.cpp src/UpdateController.cpp src/UpdateController.h)
+    target_include_directories(update_test PRIVATE src)
+    target_link_libraries(update_test PRIVATE quickmusic_update_files Qt6::Network Qt6::Qml Qt6::Test)
+    add_test(NAME updaters COMMAND update_test)
 
     qt_add_executable(appearance_test tests/AppearanceTest.cpp src/Appearance.cpp src/Appearance.h)
     target_compile_features(appearance_test PRIVATE cxx_std_17)
