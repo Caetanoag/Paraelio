@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.1.0]
+
+### Added
+
+- Open **Letra** on the Now Playing screen to see time-synchronized lyrics
+  or plain text. The panel follows playback across pauses and seeks, shows
+  provider attribution, and lets you scroll independently and resume following.
+- Lyrics require a compatible Muse Backend. The panel reports unavailable
+  and instrumental tracks and offers a retry after lookup errors.
+
 ## [1.0.0]
 
 ### Added
