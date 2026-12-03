@@ -8,6 +8,7 @@
 #include <QLocalSocket>
 #include <QPointer>
 #include <QSaveFile>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QtTest>
 #include <csignal>
@@ -105,6 +106,38 @@ private slots:
         QVERIFY(directory.isValid());
         QLocalServer server;
         QVERIFY2(server.listen(directory.filePath("probe.sock")), qPrintable(server.errorString()));
+    }
+
+    void reportsUnavailableExtractionCacheAndAllowsRetry()
+    {
+        QTemporaryDir directory;
+        QVERIFY(directory.isValid());
+        QFile blockedCache(directory.filePath("cache"));
+        QVERIFY(blockedCache.open(QIODevice::WriteOnly));
+        blockedCache.close();
+        const auto previousCache = qgetenv("XDG_CACHE_HOME");
+        const auto restoreEnvironment = qScopeGuard([previousCache] {
+            if (previousCache.isNull())
+                qunsetenv("XDG_CACHE_HOME");
+            else
+                qputenv("XDG_CACHE_HOME", previousCache);
+            qunsetenv("QUICKMUSIC_TEST_BACKEND_SOCKET");
+        });
+        const auto path = directory.filePath("backend.sock");
+        qputenv("XDG_CACHE_HOME", QFile::encodeName(blockedCache.fileName()));
+        qputenv("QUICKMUSIC_TEST_BACKEND_SOCKET", path.toUtf8());
+        PlayerController player(path, QCoreApplication::applicationFilePath());
+        player.start();
+        QTRY_VERIFY(player.retryRequired());
+        QVERIFY(player.connectionError().contains("cache"));
+        QVERIFY(!player.connected());
+
+        QVERIFY(blockedCache.remove());
+        player.retryConnection();
+        QTRY_VERIFY(player.connected());
+        QSignalSpy finished(&player, &PlayerController::shutdownFinished);
+        player.shutdown();
+        QTRY_COMPARE(finished.size(), 1);
     }
 
     void appliesPreferencesByRestartingOwnedBackend()

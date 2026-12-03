@@ -179,6 +179,7 @@ private:
     LyricsController m_lyrics;
     Artwork m_artwork;
     QProcess m_backend;
+    QByteArray m_backendDiagnostic;
     QString m_backendPath;
     QTimer m_retry;
     QTimer m_backendStartup;

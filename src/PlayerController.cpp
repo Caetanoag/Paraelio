@@ -1,4 +1,5 @@
 #include "PlayerController.h"
+#include "BackendExtraction.h"
 
 #include <QDesktopServices>
 #include <QJsonDocument>
@@ -204,7 +205,9 @@ PlayerController::PlayerController(const QString &socketPath, const QString &bac
     // The one-file backend runs under a bootloader. Isolate both processes for forced shutdown.
     m_backend.setUnixProcessParameters(QProcess::UnixProcessFlag::CreateNewSession);
     m_backend.setStandardOutputFile(QProcess::nullDevice());
-    m_backend.setStandardErrorFile(QProcess::nullDevice());
+    connect(&m_backend, &QProcess::readyReadStandardError, this, [this] {
+        m_backendDiagnostic = (m_backendDiagnostic + m_backend.readAllStandardError()).right(4096);
+    });
     connect(&m_backend, &QProcess::started, this, [this] {
         if (m_shuttingDown)
             m_backend.terminate();
@@ -218,15 +221,18 @@ PlayerController::PlayerController(const QString &socketPath, const QString &bac
         else
             reconnect(tr("Falha ao iniciar o muse-backend incluído."));
     });
-    connect(&m_backend, &QProcess::finished, this, [this] {
+    connect(&m_backend, &QProcess::finished, this, [this](int exitCode, QProcess::ExitStatus status) {
         m_backendStartup.stop();
         m_backendStop.stop();
         const bool restart = std::exchange(m_restartingBackend, false);
+        const auto diagnostic = std::exchange(m_backendDiagnostic, {}) + m_backend.readAllStandardError();
         if (m_shuttingDown)
             emit shutdownFinished();
         else if (restart) {
             m_retry.stop();
             poll();
+        } else if (status == QProcess::NormalExit && exitCode != 0 && backendExtractionFailed(diagnostic)) {
+            reconnect(tr("O cache para extrair o muse-backend está indisponível ou sem espaço."), true);
         } else if (!m_retryRequired)
             reconnect(tr("O muse-backend incluído foi encerrado. Reconectando…"));
     });
@@ -325,6 +331,12 @@ void PlayerController::poll()
                 if (m_backendStarts >= MaxBackendStarts) {
                     reconnect(tr("O muse-backend incluído não ficou disponível após várias tentativas."), true);
                 } else {
+                    auto environment = QProcessEnvironment::systemEnvironment();
+                    if (!setBackendExtractionEnvironment(environment)) {
+                        reconnect(tr("O cache para extrair o muse-backend está indisponível ou sem espaço."), true);
+                        return;
+                    }
+                    m_backend.setProcessEnvironment(environment);
                     reconnect(tr("Iniciando o muse-backend incluído…"));
                     ++m_backendStarts;
                     m_backendStartup.start(BackendStartupTimeout);

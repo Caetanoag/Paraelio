@@ -9,6 +9,7 @@ import resource
 from pathlib import Path
 import shutil
 import signal
+import stat
 import subprocess
 import tarfile
 import tempfile
@@ -32,6 +33,7 @@ class UpdateInstallerTest(unittest.TestCase):
             **os.environ,
             "XDG_DATA_HOME": str(self.data),
             "XDG_CONFIG_HOME": str(self.root / "config"),
+            "XDG_CACHE_HOME": str(self.root / "cache"),
             "QUICKMUSIC_TEST_RESTART": str(self.root / "restarted"),
         }
         self.installation = self.data / "quickmusic-installation"
@@ -141,6 +143,35 @@ class UpdateInstallerTest(unittest.TestCase):
         self.assertNotEqual(self.commit(stage, "1.4.0", check=False).returncode, 0)
         self.assertEqual(self.installed_version(), "QuickMusic 1.3.0")
         self.assertEqual((self.root / "restarted").read_text(), "rollback")
+
+    def test_only_backend_probe_uses_private_extraction_cache(self):
+        candidate = self.root / "new"
+        self.bundle(candidate, "1.4.1")
+        blocked = self.root / "blocked-tmp"
+        blocked.touch()
+        self.env["TMPDIR"] = self.env["QUICKMUSIC_TEST_BLOCKED_TMP"] = str(blocked)
+        cache = self.root / "cache/quickmusic/backend-tmp"
+        self.env["QUICKMUSIC_TEST_EXTRACTION_CACHE"] = str(cache)
+        app = candidate / "bin/quickmusic"
+        self.write(app, app.read_text().replace(
+            "#!/bin/sh\n", '#!/bin/sh\n[ "$TMPDIR" = "$QUICKMUSIC_TEST_BLOCKED_TMP" ] || exit 1\n'
+        ), 0o755)
+        self.write(candidate / "bin/quickmusic-runtime/muse-backend", (
+            '#!/bin/sh\n'
+            '[ "$TMPDIR" = "$QUICKMUSIC_TEST_EXTRACTION_CACHE" ] || exit 1\n'
+            '[ "$XDG_CACHE_HOME" != "${TMPDIR%/quickmusic/backend-tmp}" ] || exit 1\n'
+            'test -w "$TMPDIR" || exit 1\n'
+            'printf "muse-backend, version 2.1.0\\n"\n'
+        ), 0o755)
+
+        self.prepare(candidate, "1.4.1")
+        self.assertEqual(stat.S_IMODE(cache.stat().st_mode), 0o700)
+        cache.rmdir()
+        cache.symlink_to(self.root, target_is_directory=True)
+        _, result = self.prepare(candidate, "1.4.1", check=False)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("cache for extracting", result.stderr)
+        self.assertEqual(self.installed_version(), "QuickMusic 1.3.0")
 
     def test_rejects_checksum_paths_links_and_metadata(self):
         candidate = self.root / "new"
