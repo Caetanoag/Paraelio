@@ -292,11 +292,11 @@ See the owning repository's `PRS.md` for PR details.
 | Owner | QuickMusic |
 | Branch | `feature-offline-downloads-library` |
 | Dependencies | 15 |
-| Implementation | Planned |
+| Implementation | Implemented and verified |
 | Merge | Pending |
 
-- [ ] Add an authorized file by link, show transfer status and licensing, and play or remove saved audio.
-- [ ] Record automated checks and any required live or desktop validation.
+- [x] Add an authorized file by link, show transfer status and licensing, and play or remove saved audio.
+- [x] Record automated checks and any required live or desktop validation.
 
 ### 17 — Google OAuth and YouTube Playlist Reads
 
