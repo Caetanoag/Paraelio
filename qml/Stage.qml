@@ -305,7 +305,7 @@ Item {
                 text: stage.player.track.rating === "LIKE" ? qsTr("Remover gostei") : qsTr("Gostei")
                 selected: stage.player.track.rating === "LIKE"
                 accent: stage.accent
-                enabled: stage.canControl && stage.hasTrack
+                enabled: stage.canControl && stage.hasTrack && !stage.player.track.offline
                 onClicked: stage.player.rate(selected ? "unlike" : "like")
             }
 
@@ -313,7 +313,7 @@ Item {
                 diameter: 34
                 symbol: "queue"
                 text: qsTr("Adicionar à playlist…")
-                enabled: stage.hasTrack && stage.player.playlists.canEdit
+                enabled: stage.hasTrack && !stage.player.track.offline && stage.player.playlists.canEdit
                 onClicked: stage.addTrackToPlaylist(stage.player.track.videoId, stage.player.track.title)
             }
 
@@ -321,7 +321,7 @@ Item {
                 diameter: 34
                 symbol: "radio"
                 text: qsTr("Iniciar rádio")
-                enabled: stage.canControl && !!stage.player.track.videoId
+                enabled: stage.canControl && stage.hasTrack && !stage.player.track.offline
                 onClicked: stage.player.startRadio(stage.player.track.videoId)
             }
 
