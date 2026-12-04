@@ -124,16 +124,12 @@ For an unbundled development build, start `muse-backend serve` separately, then 
 
 ### Tests
 
-The backend discovery tests require Qt Test and a local Unix socket.
-
-```sh
-cmake -S . -B build/tests -DBUILD_TESTING=ON
-cmake --build build/tests
-ctest --test-dir build/tests --output-on-failure
-```
+See the [testing guide](docs/TESTING.md) for local Python and C++/Qt tests,
+packaged validation and the release checklist.
 
 ## Documentation
 
+- [Testing guide](docs/TESTING.md) — local tests and release validation.
 - [Technical reference](docs/REFERENCE.md) — installation, packaging, runtime configuration and release workflows.
 - [Changelog](CHANGELOG.md) — user-visible changes.
 - [Releases](https://github.com/Caetanoag/quickmusic/releases) — downloadable builds.
