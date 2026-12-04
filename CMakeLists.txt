@@ -38,6 +38,7 @@ qt_add_qml_module(quickmusic
         src/DownloadsController.cpp src/DownloadsController.h
         src/GoogleController.cpp src/GoogleController.h
         src/AccountController.cpp src/AccountController.h
+        src/BrowserCatalog.cpp src/BrowserCatalog.h
         src/PlaylistController.cpp src/PlaylistController.h
         src/PreferencesController.cpp src/PreferencesController.h
         src/Appearance.cpp src/Appearance.h
@@ -106,6 +107,7 @@ if(BUILD_TESTING)
     qt_add_executable(discovery_test
         tests/DiscoveryTest.cpp
         src/AccountController.cpp
+        src/BrowserCatalog.cpp
         src/PlaylistController.cpp
         src/PreferencesController.cpp
         src/PlayerController.cpp
@@ -124,6 +126,7 @@ if(BUILD_TESTING)
     qt_add_executable(runtime_recovery_test
         tests/RuntimeRecoveryTest.cpp
         src/AccountController.cpp
+        src/BrowserCatalog.cpp
         src/PlaylistController.cpp
         src/PreferencesController.cpp
         src/PlayerController.cpp
@@ -145,7 +148,9 @@ if(BUILD_TESTING)
     qt_add_qml_module(account_test
         URI AccountTestUi
         OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/AccountTestUi"
-        SOURCES src/AccountController.cpp src/AccountController.h
+        SOURCES
+            src/AccountController.cpp src/AccountController.h
+            src/BrowserCatalog.cpp src/BrowserCatalog.h
         QML_FILES qml/AccountDialog.qml qml/ActionButton.qml qml/Glyph.qml qml/Theme.qml tests/AccountDialogWindow.qml
     )
     target_compile_features(account_test PRIVATE cxx_std_17)
@@ -153,6 +158,15 @@ if(BUILD_TESTING)
     target_link_libraries(account_test PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Test)
     add_test(NAME account COMMAND account_test)
     set_tests_properties(account PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+
+    qt_add_executable(browser_catalog_test
+        tests/BrowserCatalogTest.cpp
+        src/BrowserCatalog.cpp
+    )
+    target_compile_features(browser_catalog_test PRIVATE cxx_std_17)
+    target_include_directories(browser_catalog_test PRIVATE src)
+    target_link_libraries(browser_catalog_test PRIVATE Qt6::Core Qt6::Test)
+    add_test(NAME browser_catalog COMMAND browser_catalog_test)
 
     qt_add_executable(playlist_test tests/PlaylistTest.cpp)
     qt_add_qml_module(playlist_test
