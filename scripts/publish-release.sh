@@ -14,6 +14,9 @@ checksum="$archive.sha256"
 manifest=update.json
 marker='<!-- quickmusic-release-workflow -->'
 endpoint="repos/$repository/releases"
+source_dir=$(cd -- "$(dirname -- "$0")/.." && pwd)
+changelog=${QUICKMUSIC_CHANGELOG:-$source_dir/CHANGELOG.md}
+version=${tag#v}
 
 # List drafts as well as published releases. API errors must fail the job.
 find_release() {
@@ -37,6 +40,32 @@ if [[ ! -f $archive || ! -f $checksum ]] ||
     exit 1
 fi
 
+# Derive release notes from the tag's changelog section. Missing or empty
+# notes fail before a draft is created, so published releases are never blank.
+notes=$(awk -v heading="## [$version]" '
+    $0 == heading { found = 1; next }
+    found && /^## \[/ { exit }
+    found { print }
+' "$changelog")
+if [[ -z ${notes//[[:space:]]/} ]]; then
+    echo "Missing changelog section for $tag in $changelog." >&2
+    exit 1
+fi
+body=$(cat <<EOF
+$marker
+
+## What changed
+
+$notes
+
+## Install or update
+
+Download the Linux x86_64 archive and its SHA-256 file from this release, then
+verify and extract it. New installations run \`./quickmusic-linux/install.sh\`;
+per-user desktop installations can update from **Preferences → Check for updates**.
+EOF
+)
+
 # Derive the manifest from the exact package validated above.
 jq -n --arg version "${tag#v}" \
     --argjson archive_size "$(stat -c %s -- "$archive")" \
@@ -46,7 +75,7 @@ jq -n --arg version "${tag#v}" \
 
 if [[ $release == null ]]; then
     gh release create "$tag" --repo "$repository" --verify-tag --draft \
-        --title "QuickMusic $tag" --notes "$marker"
+        --title "QuickMusic $tag" --notes "$body"
     # GitHub may not list a newly created draft immediately.
     for delay in 0 1 2 4; do
         if (( delay > 0 )); then sleep "$delay"; fi

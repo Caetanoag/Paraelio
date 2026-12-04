@@ -79,10 +79,27 @@ class PublishReleaseTest(unittest.TestCase):
         gh.chmod(0o755)
         self.state = self.root / "release.json"
         self.state.write_text("null")
+        self.changelog = self.root / "CHANGELOG.md"
+        self.changelog.write_text(dedent("""\
+            # Changelog
+
+            ## [0.1.0]
+
+            ### Added
+
+            - Example change.
+
+            ## [0.0.9]
+
+            ### Fixed
+
+            - Older change.
+        """))
         self.env = {
             **os.environ,
             "PATH": str(self.root) + os.pathsep + os.environ["PATH"],
             "TEST_RELEASE": str(self.state),
+            "QUICKMUSIC_CHANGELOG": str(self.changelog),
         }
         self.write_assets(b"initial archive")
 
@@ -142,6 +159,20 @@ class PublishReleaseTest(unittest.TestCase):
 
     def test_rejects_a_corrupt_archive_before_creating_a_release(self):
         (self.root / ARCHIVE).write_bytes(b"corrupt archive")
+        self.assertNotEqual(self.publish().returncode, 0)
+        self.assertIsNone(json.loads(self.state.read_text()))
+
+    def test_release_body_uses_the_version_changelog(self):
+        result = self.publish()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        body = json.loads(self.state.read_text())["body"]
+        self.assertIn(MARKER, body)
+        self.assertIn("Example change.", body)
+        self.assertNotIn("Older change.", body)
+        self.assertIn("Install or update", body)
+
+    def test_rejects_a_missing_changelog_section(self):
+        self.changelog.write_text("# Changelog\n\n## [0.0.9]\n\n- Older change.\n")
         self.assertNotEqual(self.publish().returncode, 0)
         self.assertIsNone(json.loads(self.state.read_text()))
 
