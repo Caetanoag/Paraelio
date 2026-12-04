@@ -136,6 +136,89 @@ class UpdateInstallerTest(unittest.TestCase):
                          self.installation / "quickmusic.png")
         self.assertFalse(stage.exists())
 
+    def test_update_under_symlinked_data_directory(self):
+        storage = self.root / "storage"
+        storage.mkdir()
+        linked = self.root / "linked-data"
+        linked.symlink_to(storage, target_is_directory=True)
+        self.env["XDG_DATA_HOME"] = str(linked)
+        self.data = linked
+        self.installation = linked / "quickmusic-installation"
+
+        initial = self.root / "initial"
+        self.bundle(initial, "1.4.3")
+        self.run_command(initial / "install.sh")
+
+        migrated = self.root / "migrated"
+        self.bundle(migrated, "1.4.4")
+        self.run_command(migrated / "install.sh", "--update")
+        self.assertEqual(self.installed_version(), "QuickMusic 1.4.4")
+
+        candidate = self.root / "new"
+        self.bundle(candidate, "1.4.5")
+        stage, _ = self.prepare(candidate, "1.4.5")
+        self.commit(stage, "1.4.5")
+        self.assertEqual(self.installed_version(), "QuickMusic 1.4.5")
+        self.assertEqual((self.root / "restarted").read_text(), "success")
+        self.assertEqual((self.data / "applications/quickmusic.desktop").resolve(),
+                         self.installation.resolve() / "quickmusic.desktop")
+        self.assertEqual((self.data / "icons/hicolor/scalable/apps/quickmusic.png").resolve(),
+                         self.installation.resolve() / "quickmusic.png")
+        self.assertFalse(stage.exists())
+
+    def test_detects_running_bundle_under_symlinked_parent(self):
+        storage = self.root / "storage"
+        storage.mkdir()
+        linked = self.root / "linked-data"
+        linked.symlink_to(storage, target_is_directory=True)
+        self.env["XDG_DATA_HOME"] = str(linked)
+        self.data = linked
+        self.installation = linked / "quickmusic-installation"
+
+        initial = self.root / "initial"
+        self.bundle(initial, "1.4.3")
+        self.run_command(initial / "install.sh")
+
+        candidate = self.root / "new"
+        self.bundle(candidate, "1.4.4")
+        stage, _ = self.prepare(candidate, "1.4.4")
+
+        sleep = shutil.which("sleep")
+        self.assertTrue(sleep)
+        shutil.copy2(sleep, self.installation / "bin/quickmusic")
+        process = subprocess.Popen([str(self.installation / "bin/quickmusic"), "30"])
+        try:
+            expected = (self.installation / "bin/quickmusic").resolve()
+            deadline = time.monotonic() + 3
+            while time.monotonic() < deadline:
+                try:
+                    if Path(os.readlink(f"/proc/{process.pid}/exe")) == expected:
+                        break
+                except OSError:
+                    pass
+                time.sleep(0.02)
+            else:
+                self.fail("the test process did not start")
+
+            result = self.commit(stage, "1.4.4", check=False)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Close all QuickMusic windows", result.stderr)
+        finally:
+            process.kill()
+            process.wait(timeout=3)
+
+    def test_rejects_symlinked_installation_root(self):
+        real = self.root / "real-installation"
+        self.bundle(real, "1.4.3")
+        shutil.rmtree(self.installation)
+        self.installation.symlink_to(real, target_is_directory=True)
+
+        candidate = self.root / "new"
+        self.bundle(candidate, "1.4.4")
+        _, result = self.prepare(candidate, "1.4.4", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("cannot be updated", result.stderr)
+
     def test_rollback_after_failed_installed_startup(self):
         candidate = self.root / "new"
         self.bundle(candidate, "1.4.0", fail_after_switch=True)

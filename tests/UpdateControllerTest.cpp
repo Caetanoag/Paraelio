@@ -1,7 +1,10 @@
 #include "UpdateController.h"
+#include "UpdateInstall.h"
 #include "UpdatePackage.h"
 
 #include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkReply>
@@ -11,6 +14,7 @@
 #include <QTimer>
 #include <QtTest>
 #include <cstring>
+#include <unistd.h>
 #include <utility>
 
 namespace {
@@ -87,6 +91,37 @@ QByteArray release(const QString &version, bool prerelease = false, bool include
         {"checksum_size", includeAssets ? 150 : 0}
     }).toJson();
 }
+
+bool writeFile(const QString &path)
+{
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QFile file(path);
+    return file.open(QIODevice::WriteOnly) && file.write("x") == 1;
+}
+
+bool createLink(const QString &target, const QString &link)
+{
+    QDir().mkpath(QFileInfo(link).absolutePath());
+    return ::symlink(QFile::encodeName(target).constData(), QFile::encodeName(link).constData()) == 0;
+}
+
+bool createInstallation(const QString &root, const QString &data, const QString &linkRoot = {})
+{
+    for (const auto *directory : {"", "/bin", "/bin/quickmusic-runtime"}) {
+        if (!QDir().mkpath(root + directory))
+            return false;
+    }
+    for (const auto *file : {"/install.sh", "/bin/quickmusic", "/bin/quickmusic-runtime/muse-backend",
+                             "/bin/quickmusic-runtime/LICENSE", "/LICENSE", "/ARTWORK.md",
+                             "/quickmusic.desktop", "/quickmusic.png"}) {
+        if (!writeFile(root + file))
+            return false;
+    }
+    const auto targetRoot = linkRoot.isEmpty() ? root : linkRoot;
+    return createLink(targetRoot + "/quickmusic.desktop", data + "/applications/quickmusic.desktop")
+        && createLink(targetRoot + "/quickmusic.png",
+                      data + "/icons/hicolor/scalable/apps/quickmusic.png");
+}
 }
 
 class UpdateControllerTest : public QObject
@@ -106,7 +141,7 @@ private slots:
     {
         QCoreApplication::setApplicationVersion("1.4.0");
         Releases network;
-        UpdateController updates(true, &network);
+        UpdateController updates(UpdateEligibility::Eligible, &network);
         network.body = release("1.10.0");
         updates.check();
         QTRY_COMPARE(updates.state(), "available");
@@ -127,7 +162,7 @@ private slots:
         Releases network;
         network.body = release("1.5.0");
         network.interruptArchive = true;
-        UpdateController updates(true, &network);
+        UpdateController updates(UpdateEligibility::Eligible, &network);
         updates.check();
         QTRY_COMPARE(updates.state(), "available");
         updates.download();
@@ -150,7 +185,7 @@ private slots:
         QCoreApplication::setApplicationVersion("1.4.0");
         Releases network;
         network.body = release("1.4.1");
-        UpdateController updates(true, &network);
+        UpdateController updates(UpdateEligibility::Eligible, &network);
         updates.check();
         QTRY_COMPARE(updates.state(), "available");
         QQmlApplicationEngine engine;
@@ -171,7 +206,7 @@ private slots:
     {
         QCoreApplication::setApplicationVersion("1.4.0");
         Releases network;
-        UpdateController updates(true, &network);
+        UpdateController updates(UpdateEligibility::Eligible, &network);
         network.body = release("1.5.0", true);
         updates.check();
         QTRY_COMPARE(updates.state(), "error");
@@ -179,6 +214,7 @@ private slots:
         network.body = release("1.5.0", false, false);
         updates.check();
         QTRY_COMPARE(updates.state(), "incompatible");
+        QVERIFY(!updates.message().isEmpty());
 
         network.status = 403;
         updates.check();
@@ -190,10 +226,98 @@ private slots:
 
         network.status = 200;
         network.body = release("1.5.0");
-        UpdateController manual(false, &network);
+        UpdateController manual(UpdateEligibility::InvalidInstallation, &network);
         manual.check();
         QTRY_COMPARE(manual.state(), "incompatible");
+        QVERIFY(!manual.message().isEmpty());
         QCOMPARE(manual.releaseUrl().host(), "github.com");
+    }
+
+    void reportsDistinctIneligibilityReasons()
+    {
+        QCoreApplication::setApplicationVersion("1.4.0");
+        Releases network;
+        network.body = release("1.5.0");
+        UpdateController invalid(UpdateEligibility::InvalidInstallation, &network);
+        invalid.check();
+        QTRY_COMPARE(invalid.state(), "incompatible");
+        UpdateController missing(UpdateEligibility::MissingUpdater, &network);
+        missing.check();
+        QTRY_COMPARE(missing.state(), "incompatible");
+        QVERIFY(!invalid.message().isEmpty());
+        QVERIFY(!missing.message().isEmpty());
+        QVERIFY(invalid.message() != missing.message());
+    }
+
+    void recognizesInstallationsUnderSymlinkedParent()
+    {
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        const auto realData = temp.path() + "/real-data";
+        const auto linkedData = temp.path() + "/linked-data";
+        QVERIFY(QDir().mkpath(realData));
+        QVERIFY(::symlink(QFile::encodeName(realData).constData(),
+                          QFile::encodeName(linkedData).constData()) == 0);
+        const auto root = linkedData + "/quickmusic-installation";
+        QVERIFY(createInstallation(root, linkedData));
+        QVERIFY(isManagedInstallation(root));
+        QVERIFY(isManagedExecutable(root + "/bin/quickmusic", root));
+        QVERIFY(!isManagedExecutable(temp.path() + "/quickmusic", root));
+
+        const auto canonicalRoot = QFileInfo(root).canonicalFilePath();
+        QVERIFY(!canonicalRoot.isEmpty());
+        QVERIFY(QFile::remove(linkedData + "/applications/quickmusic.desktop"));
+        QVERIFY(QFile::remove(linkedData + "/icons/hicolor/scalable/apps/quickmusic.png"));
+        QVERIFY(createLink(canonicalRoot + "/quickmusic.desktop",
+                           linkedData + "/applications/quickmusic.desktop"));
+        QVERIFY(createLink(canonicalRoot + "/quickmusic.png",
+                           linkedData + "/icons/hicolor/scalable/apps/quickmusic.png"));
+        QVERIFY(isManagedInstallation(root));
+    }
+
+    void rejectsInstallationRootSymlink()
+    {
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        const auto data = temp.path() + "/data";
+        QVERIFY(QDir().mkpath(data));
+        const auto realRoot = data + "/real-installation";
+        QVERIFY(createInstallation(realRoot, data));
+        const auto root = data + "/quickmusic-installation";
+        QVERIFY(::symlink(QFile::encodeName(realRoot).constData(),
+                          QFile::encodeName(root).constData()) == 0);
+        QVERIFY(!isManagedInstallation(root));
+    }
+
+    void rejectsInternalSymlinks()
+    {
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        const auto data = temp.path() + "/data";
+        const auto root = data + "/quickmusic-installation";
+        QVERIFY(createInstallation(root, data));
+        QVERIFY(QDir(root).rename("bin", "bin-real"));
+        QVERIFY(::symlink(QFile::encodeName(root + "/bin-real").constData(),
+                          QFile::encodeName(root + "/bin").constData()) == 0);
+        QVERIFY(!isManagedInstallation(root));
+    }
+
+    void rejectsUnexpectedFilesAndLinkTargets()
+    {
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        const auto data = temp.path() + "/data";
+        const auto root = data + "/quickmusic-installation";
+        QVERIFY(createInstallation(root, data));
+        QVERIFY(writeFile(root + "/unexpected"));
+        QVERIFY(!isManagedInstallation(root));
+        QVERIFY(QFile::remove(root + "/unexpected"));
+
+        const auto link = data + "/applications/quickmusic.desktop";
+        QVERIFY(QFile::remove(link));
+        QVERIFY(writeFile(data + "/outside.desktop"));
+        QVERIFY(createLink(data + "/outside.desktop", link));
+        QVERIFY(!isManagedInstallation(root));
     }
 };
 
