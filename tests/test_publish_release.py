@@ -12,6 +12,7 @@ from textwrap import dedent
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/publish-release.sh"
 ARCHIVE = "quickmusic-0.1.0-linux-x86_64.tar.gz"
 CHECKSUM = ARCHIVE + ".sha256"
+MANIFEST = "update.json"
 MARKER = "<!-- quickmusic-release-workflow -->"
 
 
@@ -34,6 +35,12 @@ class PublishReleaseTest(unittest.TestCase):
             release = json.loads(state.read_text())
             args = sys.argv[1:]
             if args[:2] == ["api", "--paginate"]:
+                if release is not None and os.getenv("TEST_DRAFT_DELAY"):
+                    delay = state.with_suffix(".delay")
+                    if not delay.exists():
+                        delay.touch()
+                        print("[]")
+                        sys.exit(0)
                 print(json.dumps([] if release is None else [release]))
             elif args[:2] == ["release", "create"]:
                 assert "--draft" in args and "--verify-tag" in args
@@ -47,7 +54,7 @@ class PublishReleaseTest(unittest.TestCase):
                 }
             elif args[:2] == ["release", "upload"]:
                 assert release["draft"] and "--clobber" in args
-                for index, file in enumerate(args[3:5]):
+                for index, file in enumerate(args[3:6]):
                     release["assets"] = [asset for asset in release["assets"] if asset["name"] != file]
                     release["assets"].append({
                         "name": file,
@@ -58,7 +65,7 @@ class PublishReleaseTest(unittest.TestCase):
                         state.write_text(json.dumps(release))
                         sys.exit(1)
             elif args[:3] == ["api", "--method", "PATCH"]:
-                assert release["draft"] and len(release["assets"]) == 2
+                assert release["draft"] and len(release["assets"]) == 3
                 release["draft"] = False
                 print("https://example.test/release")
             elif args[0] == "api" and args[1].endswith("/releases/1"):
@@ -104,6 +111,19 @@ class PublishReleaseTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.state.read_text(), published)
 
+    def test_manifest_matches_validated_package(self):
+        result = self.publish(TEST_DRAFT_DELAY="1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        manifest = json.loads((self.root / MANIFEST).read_text())
+        self.assertEqual(manifest, {
+            "schema": 1,
+            "version": "0.1.0",
+            "platform": "linux-x86_64",
+            "archive_size": (self.root / ARCHIVE).stat().st_size,
+            "checksum_size": (self.root / CHECKSUM).stat().st_size,
+        })
+        self.assertFalse(json.loads(self.state.read_text())["draft"])
+
     def test_retries_partial_upload_with_one_builds_assets(self):
         self.assertNotEqual(self.publish(TEST_UPLOAD_FAILURE="1").returncode, 0)
         incomplete = json.loads(self.state.read_text())
@@ -116,7 +136,7 @@ class PublishReleaseTest(unittest.TestCase):
         self.assertFalse(release["draft"])
         expected = {
             name: "sha256:" + hashlib.sha256((self.root / name).read_bytes()).hexdigest()
-            for name in (ARCHIVE, CHECKSUM)
+            for name in (ARCHIVE, CHECKSUM, MANIFEST)
         }
         self.assertEqual({asset["name"]: asset["digest"] for asset in release["assets"]}, expected)
 

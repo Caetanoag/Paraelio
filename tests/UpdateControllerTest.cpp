@@ -2,7 +2,6 @@
 #include "UpdatePackage.h"
 
 #include <QDir>
-#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkReply>
@@ -82,16 +81,11 @@ protected:
 
 QByteArray release(const QString &version, bool prerelease = false, bool includeAssets = true)
 {
-    QJsonArray assets;
-    const auto prefix = "https://github.com/Caetanoag/quickmusic/releases/download/v" + version + "/";
-    const auto archive = "quickmusic-" + version + "-linux-x86_64.tar.gz";
-    if (includeAssets) {
-        for (const auto &name : {archive, archive + ".sha256"})
-            assets.append(QJsonObject{{"name", name}, {"browser_download_url", prefix + name},
-                                      {"state", "uploaded"}, {"size", 150}});
-    }
-    return QJsonDocument(QJsonObject{{"tag_name", "v" + version}, {"prerelease", prerelease},
-                                     {"draft", false}, {"assets", assets}}).toJson();
+    return QJsonDocument(QJsonObject{
+        {"schema", 1}, {"version", prerelease ? version + "-rc1" : version},
+        {"platform", "linux-x86_64"}, {"archive_size", includeAssets ? 150 : 0},
+        {"checksum_size", includeAssets ? 150 : 0}
+    }).toJson();
 }
 }
 
@@ -117,7 +111,7 @@ private slots:
         updates.check();
         QTRY_COMPARE(updates.state(), "available");
         QCOMPARE(updates.candidate(), "1.10.0");
-        QCOMPARE(network.requests.constFirst().host(), "api.github.com");
+        QCOMPARE(network.requests.constFirst(), QUrl("https://github.com/Caetanoag/quickmusic/releases/latest/download/update.json"));
 
         network.body = release("1.4.0");
         updates.check();
@@ -185,6 +179,10 @@ private slots:
         network.body = release("1.5.0", false, false);
         updates.check();
         QTRY_COMPARE(updates.state(), "incompatible");
+
+        network.status = 403;
+        updates.check();
+        QTRY_COMPARE(updates.state(), "error");
 
         network.status = 429;
         updates.check();

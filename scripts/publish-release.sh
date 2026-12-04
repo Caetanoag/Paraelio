@@ -11,6 +11,7 @@ tag=$2
 assets_dir=$3
 archive="quickmusic-${tag#v}-linux-x86_64.tar.gz"
 checksum="$archive.sha256"
+manifest=update.json
 marker='<!-- quickmusic-release-workflow -->'
 endpoint="repos/$repository/releases"
 
@@ -36,30 +37,48 @@ if [[ ! -f $archive || ! -f $checksum ]] ||
     exit 1
 fi
 
+# Derive the manifest from the exact package validated above.
+jq -n --arg version "${tag#v}" \
+    --argjson archive_size "$(stat -c %s -- "$archive")" \
+    --argjson checksum_size "$(stat -c %s -- "$checksum")" \
+    '{schema: 1, version: $version, platform: "linux-x86_64",
+      archive_size: $archive_size, checksum_size: $checksum_size}' > "$manifest"
+
 if [[ $release == null ]]; then
     gh release create "$tag" --repo "$repository" --verify-tag --draft \
         --title "QuickMusic $tag" --notes "$marker"
-    release=$(find_release)
+    # GitHub may not list a newly created draft immediately.
+    for delay in 0 1 2 4; do
+        if (( delay > 0 )); then sleep "$delay"; fi
+        release=$(find_release)
+        [[ $release == null ]] || break
+    done
+    if [[ $release == null ]]; then
+        echo "New draft for $tag is not visible yet; retry publication." >&2
+        exit 1
+    fi
 fi
-if ! jq -e --arg marker "$marker" --arg archive "$archive" --arg checksum "$checksum" '
+if ! jq -e --arg marker "$marker" --arg archive "$archive" --arg checksum "$checksum" --arg manifest "$manifest" '
     .draft == true and (.body | contains($marker))
-    and all(.assets[]; .name == $archive or .name == $checksum)
+    and all(.assets[]; .name == $archive or .name == $checksum or .name == $manifest)
 ' <<<"$release" > /dev/null; then
     echo "Release $tag is not a draft managed by this workflow, or contains unexpected assets." >&2
     exit 1
 fi
 
 release_id=$(jq -er '.id' <<<"$release")
-# Replace both assets as a pair. A failed upload leaves the release in draft.
-gh release upload "$tag" "$archive" "$checksum" --clobber --repo "$repository"
+# Replace all assets from the same build. A failed upload leaves the release in draft.
+gh release upload "$tag" "$archive" "$checksum" "$manifest" --clobber --repo "$repository"
 archive_digest=$(sha256sum -- "$archive")
 checksum_digest=$(sha256sum -- "$checksum")
+manifest_digest=$(sha256sum -- "$manifest")
 gh api "$endpoint/$release_id" |
     jq -e --arg archive "$archive" --arg checksum "$checksum" \
         --arg archive_digest "sha256:${archive_digest%% *}" \
-        --arg checksum_digest "sha256:${checksum_digest%% *}" '
-        .draft == true and (.assets | length) == 2 and
+        --arg checksum_digest "sha256:${checksum_digest%% *}" \
+        --arg manifest "$manifest" --arg manifest_digest "sha256:${manifest_digest%% *}" '
+        .draft == true and (.assets | length) == 3 and
         ([.assets[] | select(.state == "uploaded") | {name, digest}] | sort_by(.name))
-            == [{name: $archive, digest: $archive_digest}, {name: $checksum, digest: $checksum_digest}]
+            == [{name: $archive, digest: $archive_digest}, {name: $checksum, digest: $checksum_digest}, {name: $manifest, digest: $manifest_digest}]
     ' > /dev/null
 gh api --method PATCH "$endpoint/$release_id" -F draft=false --jq .html_url

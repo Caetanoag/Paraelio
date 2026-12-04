@@ -1,0 +1,130 @@
+# Testing
+
+Run these commands from the repository root before merging a change or
+publishing a release. The local suites do not require Google credentials,
+a live Muse Backend service, or a GitHub token.
+
+## Requirements
+
+- Linux, CMake 3.21+, a C++17 compiler and Ninja.
+- Qt 6.7+ with Qt Test, Quick, Quick Controls, Network and the QML modules
+  listed in the [technical reference](REFERENCE.md#build).
+- libarchive development files, Python 3, Bash, GNU coreutils and jq.
+- A working local Unix socket and the Qt offscreen platform plugin.
+
+Use the private backend checkout only for full package integration tests.
+
+## Quick checks
+
+Validate the release publisher's shell syntax and run its isolated tests:
+
+```sh
+bash -n scripts/publish-release.sh
+python3 -m unittest discover -s tests -p test_publish_release.py -v
+```
+
+The publication tests use a fake `gh` executable; they do not create,
+modify or upload a real GitHub release. They cover manifest generation,
+checksum validation, delayed draft visibility and partial upload recovery.
+
+## Python suite
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+Some package integration tests require an explicitly supplied built updater.
+See the packaged validation section below.
+
+## C++ and Qt tests
+
+Configure a separate debug build to avoid changing your normal development
+or release build:
+
+```sh
+cmake -S . -B build/tests -G Ninja \
+  -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Debug
+cmake --build build/tests --parallel 2
+ctest --test-dir build/tests --output-on-failure
+```
+
+Increase the parallel job count if your machine has sufficient memory.
+CTest configures the offscreen Qt platform and software rendering where
+needed. Do not use the same build directory with another CMake generator.
+
+List registered tests:
+
+```sh
+ctest --test-dir build/tests -N
+```
+
+Run only the updater suite (compile its target first):
+
+```sh
+cmake --build build/tests --target update_test --parallel 2
+ctest --test-dir build/tests -R '^updaters$' --output-on-failure
+```
+
+Run an individual suite by name, for example `account`:
+
+```sh
+ctest --test-dir build/tests -R '^account$' --output-on-failure
+```
+
+The CMake configuration registers these suites:
+
+| CTest name | Area |
+| --- | --- |
+| `discovery` | Backend discovery |
+| `runtime_recovery` | Backend runtime recovery |
+| `account` | YouTube Music account handling |
+| `playlist` | Playlist management |
+| `preferences` | Playback preferences |
+| `lyrics` | Lyrics |
+| `downloads` | Offline downloads |
+| `google` | Google connection |
+| `updaters` | Update discovery and download |
+| `appearance` | Appearance settings |
+
+For detailed output, add `-V` to CTest. If a test fails, correct the
+underlying problem before proceeding to release validation.
+
+## Packaged release validation
+
+The [release workflow](../.github/workflows/release.yml) builds and checks
+the relocatable Linux x86_64 package and bundled Muse Backend. A manual
+run on `main` creates a verified workflow artifact without publishing a
+release. It requires the repository's configured release-build environment
+and access to the private backend.
+
+For a locally built package, follow [Package for Linux](REFERENCE.md#package-for-linux).
+The packaged updater test expects the path to the extracted updater:
+
+```sh
+QUICKMUSIC_TEST_UPDATER="$PWD/build/quickmusic-linux/bin/quickmusic-updater" \
+  python3 -m unittest discover -s tests -p test_update_installer.py -v
+```
+
+Adjust the path to your extracted package. The release workflow also runs
+the packaged backend integration tests and the QuickMusic startup smoke
+test under Xvfb and D-Bus.
+
+## Release checklist
+
+- [ ] Shell syntax and all applicable Python tests pass.
+- [ ] The complete CTest suite passes.
+- [ ] Package build, checksum and bundled backend integration checks pass.
+- [ ] For updater changes, verify update discovery, download, cancellation
+  and installation on a disposable test installation.
+- [ ] For publisher changes, verify all release assets, including
+  `update.json`, and confirm that published releases remain untouched.
+- [ ] Update the changelog and confirm the version in `CMakeLists.txt`
+  matches the intended `vMAJOR.MINOR.PATCH` tag.
+
+The manifest is available only after a release containing it is published.
+Older QuickMusic versions still use the REST API and can update using the
+traditional archive and checksum when the quota permits. Do not use a
+production release tag just to test the local publisher.
+
+See [Automated releases](REFERENCE.md#automated-releases) for the publishing
+process.
