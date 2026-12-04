@@ -180,6 +180,35 @@ private slots:
             qputenv("XDG_DATA_HOME", previous);
     }
 
+    void downloadsUnderSymlinkedDataDirectory()
+    {
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        const auto realData = temp.path() + "/real-data";
+        const auto linkedData = temp.path() + "/linked-data";
+        QVERIFY(QDir().mkpath(realData));
+        QVERIFY(::symlink(QFile::encodeName(realData).constData(),
+                          QFile::encodeName(linkedData).constData()) == 0);
+        const auto previous = qgetenv("XDG_DATA_HOME");
+        qputenv("XDG_DATA_HOME", linkedData.toUtf8());
+        Releases network;
+        network.body = release("1.5.0");
+        network.interruptArchive = true;
+        UpdateController updates(UpdateEligibility::Eligible, &network);
+        updates.check();
+        QTRY_COMPARE(updates.state(), "available");
+        updates.download();
+        QCOMPARE(updates.state(), "downloading");
+        QCOMPARE(QDir(linkedData).entryList(QDir::Hidden | QDir::NoDotAndDotDot | QDir::Dirs).size(), 1);
+        updates.cancel();
+        QCOMPARE(updates.state(), "available");
+        QCOMPARE(QDir(linkedData).entryList(QDir::Hidden | QDir::NoDotAndDotDot | QDir::Dirs).size(), 0);
+        if (previous.isNull())
+            qunsetenv("XDG_DATA_HOME");
+        else
+            qputenv("XDG_DATA_HOME", previous);
+    }
+
     void showsTheAvailableRelease()
     {
         QCoreApplication::setApplicationVersion("1.4.0");
