@@ -14,8 +14,8 @@
 #include <QTimer>
 
 namespace {
-const QUrl LatestRelease("https://github.com/Caetanoag/quickmusic/releases/latest/download/update.json");
-const QString ReleaseRoot("https://github.com/Caetanoag/quickmusic/releases/");
+const QUrl LatestRelease("https://github.com/Caetanoag/paraelio/releases/latest/download/update.json");
+const QString ReleaseRoot("https://github.com/Caetanoag/paraelio/releases/");
 constexpr qint64 MetadataLimit = 16 * 1024;
 
 bool secureUrl(const QUrl &url)
@@ -32,10 +32,10 @@ UpdateController::UpdateController(UpdateEligibility eligibility, QNetworkAccess
     case UpdateEligibility::Eligible:
         break;
     case UpdateEligibility::UnmanagedExecutable:
-        m_ineligibleReason = tr("O QuickMusic em execução não pertence à instalação gerenciada.");
+        m_ineligibleReason = tr("O Paraelio em execução não pertence à instalação gerenciada.");
         break;
     case UpdateEligibility::InvalidInstallation:
-        m_ineligibleReason = tr("A instalação gerenciada do QuickMusic não pôde ser validada.");
+        m_ineligibleReason = tr("A instalação gerenciada do Paraelio não pôde ser validada.");
         break;
     case UpdateEligibility::MissingUpdater:
         m_ineligibleReason = tr("O atualizador não está disponível nesta instalação.");
@@ -112,7 +112,7 @@ void UpdateController::request(const QUrl &url, Step step, int redirects)
     const bool assetHost = host == "release-assets.githubusercontent.com"
         || host == "objects.githubusercontent.com";
     const bool taggedManifest = step == Step::Metadata && host == "github.com"
-        && url.path().startsWith("/Caetanoag/quickmusic/releases/download/v")
+        && url.path().startsWith("/Caetanoag/paraelio/releases/download/v")
         && url.path().endsWith("/update.json")
         && !url.hasQuery();
     if (!secureUrl(url) || redirects > 4
@@ -127,7 +127,7 @@ void UpdateController::request(const QUrl &url, Step step, int redirects)
     QNetworkRequest request(url);
     request.setTransferTimeout(15000);
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
-    request.setRawHeader("User-Agent", "QuickMusic/" + current().toUtf8());
+    request.setRawHeader("User-Agent", "Paraelio/" + current().toUtf8());
     request.setRawHeader("Accept-Encoding", "identity");
     m_reply = m_network->get(request);
     QTimer::singleShot(step == Step::Archive ? 300000 : 20000, m_reply, &QNetworkReply::abort);
@@ -226,7 +226,7 @@ void UpdateController::parseRelease()
         setState("current");
         return;
     }
-    const auto filename = "quickmusic-" + version + "-linux-x86_64.tar.gz";
+    const auto filename = "paraelio-" + version + "-linux-x86_64.tar.gz";
     const auto size = manifest.value("archive_size").toInteger();
     const auto checksumSize = manifest.value("checksum_size").toInteger();
     if (manifest.value("platform").toString() == "linux-x86_64"
@@ -266,7 +266,7 @@ void UpdateController::download()
         fail(tr("Espaço insuficiente para preparar a atualização."));
         return;
     }
-    m_workspace = std::make_unique<QTemporaryDir>(directory + "/.quickmusic-update-XXXXXX");
+    m_workspace = std::make_unique<QTemporaryDir>(directory + "/.paraelio-update-XXXXXX");
     if (!m_workspace->isValid()) {
         fail(tr("Não foi possível preparar o diretório da atualização."));
         return;
@@ -283,7 +283,7 @@ void UpdateController::download()
 void UpdateController::prepare()
 {
     setState("preparing");
-    m_helper.start(QCoreApplication::applicationDirPath() + "/quickmusic-updater",
+    m_helper.start(QCoreApplication::applicationDirPath() + "/paraelio-updater",
                    {"prepare", m_workspace->path(), m_candidate});
 }
 
@@ -314,7 +314,7 @@ void UpdateController::install()
         originalArgs.removeAt(resultAt + 1);
         originalArgs.removeAt(resultAt);
     }
-    if (!QProcess::startDetached(QCoreApplication::applicationDirPath() + "/quickmusic-updater",
+    if (!QProcess::startDetached(QCoreApplication::applicationDirPath() + "/paraelio-updater",
                 QStringList{"commit", m_workspace->path(), m_candidate,
                             QString::number(QCoreApplication::applicationPid())} + originalArgs)) {
         fail(tr("Não foi possível iniciar a instalação da atualização."));

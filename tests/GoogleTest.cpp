@@ -188,7 +188,7 @@ private slots:
         const auto browsing = window->grabWindow();
         QVERIFY(!browsing.isNull());
         QVERIFY(waiting != browsing);
-        const auto screenshots = qEnvironmentVariable("QUICKMUSIC_GOOGLE_SCREENSHOTS");
+        const auto screenshots = qEnvironmentVariable("PARAELIO_GOOGLE_SCREENSHOTS");
         if (!screenshots.isEmpty()) {
             const QDir output(screenshots);
             QVERIFY(waiting.save(output.filePath("google-consent.png")));

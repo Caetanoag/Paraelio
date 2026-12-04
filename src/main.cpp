@@ -18,10 +18,10 @@
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
-    QGuiApplication::setApplicationName("QuickMusic");
-    QGuiApplication::setApplicationVersion(QUICKMUSIC_VERSION);
-    QGuiApplication::setDesktopFileName("quickmusic");
-    QGuiApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("quickmusic")));
+    QGuiApplication::setApplicationName("Paraelio");
+    QGuiApplication::setApplicationVersion(PARAELIO_VERSION);
+    QGuiApplication::setDesktopFileName("paraelio");
+    QGuiApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("paraelio")));
 
     QCommandLineParser parser;
     parser.setApplicationDescription("Qt music player for muse-backend");
@@ -41,9 +41,9 @@ int main(int argc, char *argv[])
         QGuiApplication::setFont(QFont("Noto Sans"));
     QQuickStyle::setStyle("Basic");
     QString backendPath;
-#ifdef QUICKMUSIC_BACKEND_PATH
+#ifdef PARAELIO_BACKEND_PATH
     if (!parser.isSet(socketOption))
-        backendPath = QDir(app.applicationDirPath()).filePath(QStringLiteral(QUICKMUSIC_BACKEND_PATH));
+        backendPath = QDir(app.applicationDirPath()).filePath(QStringLiteral(PARAELIO_BACKEND_PATH));
 #endif
     const bool probing = parser.isSet(probeOption);
     const auto installRoot = updateInstallationRoot();
@@ -53,14 +53,14 @@ int main(int argc, char *argv[])
             eligibility = UpdateEligibility::UnmanagedExecutable;
         else if (!isManagedInstallation(installRoot))
             eligibility = UpdateEligibility::InvalidInstallation;
-        else if (!QFileInfo(app.applicationDirPath() + "/quickmusic-updater").isExecutable())
+        else if (!QFileInfo(app.applicationDirPath() + "/paraelio-updater").isExecutable())
             eligibility = UpdateEligibility::MissingUpdater;
         else
             eligibility = UpdateEligibility::Eligible;
     }
     const bool managed = eligibility == UpdateEligibility::Eligible;
     if (managed && lockUpdateInstallation(false) == -1) {
-        QTextStream(stderr) << "QuickMusic is being updated or its installation lock is unavailable.\n";
+        QTextStream(stderr) << "Paraelio is being updated or its installation lock is unavailable.\n";
         return 1;
     }
     UpdateController updater(eligibility);
@@ -80,18 +80,18 @@ int main(int argc, char *argv[])
                                  {"player", QVariant::fromValue(&controller)},
                                  {"appearance", QVariant::fromValue(&appearance)},
                                  {"startFullscreen", parser.isSet(fullscreenOption)}});
-    engine.loadFromModule("QuickMusic", "Main");
+    engine.loadFromModule("Paraelio", "Main");
     if (engine.rootObjects().isEmpty())
         return 1;
 
     if (probing) {
-        QTextStream(stdout) << "QuickMusic " << app.applicationVersion() << '\n';
+        QTextStream(stdout) << "Paraelio " << app.applicationVersion() << '\n';
         return 0;
     }
     if (parser.isSet(resultOption)) {
         const auto outcome = parser.value(resultOption);
         QTimer::singleShot(0, &controller, [&controller, outcome] {
-            emit controller.notice(outcome == "success" ? QObject::tr("O QuickMusic foi atualizado.")
+            emit controller.notice(outcome == "success" ? QObject::tr("O Paraelio foi atualizado.")
                 : outcome == "rollback-cache" ? QObject::tr("O cache do muse-backend está indisponível ou sem espaço. "
                                                              "A versão anterior foi restaurada.")
                 : outcome == "rollback" ? QObject::tr("A atualização falhou. A versão anterior foi restaurada.")

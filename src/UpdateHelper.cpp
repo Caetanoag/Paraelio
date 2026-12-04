@@ -73,12 +73,12 @@ StartupCheck checkStartup(const QString &root, const QString &version, const QSt
         return StartupCheck::Failed;
     const auto metadata = QJsonDocument::fromJson(file.readAll()).object();
     const auto backendVersion = metadata.value("muse_backend").toObject().value("version").toString();
-    if (metadata.value("quickmusic").toObject().value("version").toString() != version
+    if (metadata.value("paraelio").toObject().value("version").toString() != version
         || backendVersion.isEmpty()
-        || probe(root + "/bin/quickmusic", "--update-probe", workspace).output != "QuickMusic " + version)
+        || probe(root + "/bin/paraelio", "--update-probe", workspace).output != "Paraelio " + version)
         return StartupCheck::Failed;
 
-    const auto backend = probe(root + "/bin/quickmusic-runtime/muse-backend", "--version", workspace, true);
+    const auto backend = probe(root + "/bin/paraelio-runtime/muse-backend", "--version", workspace, true);
     if (backend.cacheUnavailable)
         return StartupCheck::CacheUnavailable;
     return backend.output == "muse-backend, version " + backendVersion
@@ -101,9 +101,9 @@ bool exchange(const QString &first, const QString &second)
 
 bool bundleIsRunning(const QString &root)
 {
-    const auto quickmusic = QFileInfo(root + "/bin/quickmusic").canonicalFilePath();
-    const auto backend = QFileInfo(root + "/bin/quickmusic-runtime/muse-backend").canonicalFilePath();
-    if (quickmusic.isEmpty() || backend.isEmpty())
+    const auto paraelio = QFileInfo(root + "/bin/paraelio").canonicalFilePath();
+    const auto backend = QFileInfo(root + "/bin/paraelio-runtime/muse-backend").canonicalFilePath();
+    if (paraelio.isEmpty() || backend.isEmpty())
         return true;
     const QDir proc("/proc");
     for (const auto &entry : proc.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
@@ -112,7 +112,7 @@ bool bundleIsRunning(const QString &root)
         if (!numeric || pid == getpid() || entry.ownerId() != getuid())
             continue;
         const auto executable = QFileInfo(entry.filePath() + "/exe").symLinkTarget();
-        if (executable == quickmusic || executable == backend)
+        if (executable == paraelio || executable == backend)
             return true;
     }
     return false;
@@ -124,7 +124,7 @@ bool validWorkspace(const QString &path, const QString &root)
     const auto canonicalRoot = QFileInfo(root).canonicalFilePath();
     if (canonicalRoot.isEmpty() || !workspace.isDir() || workspace.isSymLink()
         || workspace.ownerId() != getuid()
-        || !workspace.fileName().startsWith(".quickmusic-update-")
+        || !workspace.fileName().startsWith(".paraelio-update-")
         || (workspace.permissions() & (QFileDevice::ReadGroup | QFileDevice::WriteGroup
              | QFileDevice::ExeGroup | QFileDevice::ReadOther | QFileDevice::WriteOther
              | QFileDevice::ExeOther)))
@@ -165,15 +165,15 @@ int commit(const QString &workspace, const QString &version, bool restart, const
             close(runtimeLock);
         QDir(workspace).removeRecursively();
         if (restart)
-            QProcess::startDetached(root + "/bin/quickmusic", arguments + QStringList{"--update-result", "failed"});
-        return fail("Close all QuickMusic windows before updating.");
+            QProcess::startDetached(root + "/bin/paraelio", arguments + QStringList{"--update-result", "failed"});
+        return fail("Close all Paraelio windows before updating.");
     }
 
     QString outcome = "failed";
     bool preserveBackup = false;
     bool cacheUnavailable = false;
-    const auto active = probe(root + "/bin/quickmusic", "--version", workspace).output;
-    if (isManagedInstallation(root) && validStage && active.startsWith("QuickMusic ")
+    const auto active = probe(root + "/bin/paraelio", "--version", workspace).output;
+    if (isManagedInstallation(root) && validStage && active.startsWith("Paraelio ")
         && isNewerUpdateVersion(version, active.mid(11)) && exchange(stage, root)) {
         const auto check = checkStartup(root, version, workspace);
         cacheUnavailable = check == StartupCheck::CacheUnavailable;
@@ -188,7 +188,7 @@ int commit(const QString &workspace, const QString &version, bool restart, const
     close(runtimeLock);
 
     if (restart)
-        QProcess::startDetached(root + "/bin/quickmusic", arguments + QStringList{"--update-result", outcome});
+        QProcess::startDetached(root + "/bin/paraelio", arguments + QStringList{"--update-result", outcome});
     if (!preserveBackup)
         QDir(workspace).removeRecursively();
     if (preserveBackup)
@@ -214,7 +214,7 @@ int main(int argc, char **argv)
     if (!isStableUpdateVersion(version) || !isManagedInstallation(root))
         return fail("This installation cannot be updated.");
     if (command == "migrate" && args.size() == 4) {
-        QTemporaryDir workspace(QFileInfo(root).absolutePath() + "/.quickmusic-update-XXXXXX");
+        QTemporaryDir workspace(QFileInfo(root).absolutePath() + "/.paraelio-update-XXXXXX");
         if (!workspace.isValid())
             return fail("Cannot create the installation staging directory.");
         const auto error = stageDesktopBundle(args.at(2), workspace.filePath("bundle"), version);
@@ -242,7 +242,7 @@ int main(int argc, char **argv)
         const auto parent = args.at(4).toInt(&validParent);
         if (!validParent || parent < 2 || !waitForExit(parent)) {
             QDir(workspace).removeRecursively();
-            return fail("QuickMusic did not stop in time.");
+            return fail("Paraelio did not stop in time.");
         }
         return commit(workspace, version, true, args.mid(5));
     }

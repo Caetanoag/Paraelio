@@ -10,10 +10,10 @@ from pathlib import Path
 from textwrap import dedent
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/publish-release.sh"
-ARCHIVE = "quickmusic-0.1.0-linux-x86_64.tar.gz"
+ARCHIVE = "paraelio-0.1.0-linux-x86_64.tar.gz"
 CHECKSUM = ARCHIVE + ".sha256"
 MANIFEST = "update.json"
-MARKER = "<!-- quickmusic-release-workflow -->"
+MARKER = "<!-- paraelio-release-workflow -->"
 
 
 class PublishReleaseTest(unittest.TestCase):
@@ -99,7 +99,7 @@ class PublishReleaseTest(unittest.TestCase):
             **os.environ,
             "PATH": str(self.root) + os.pathsep + os.environ["PATH"],
             "TEST_RELEASE": str(self.state),
-            "QUICKMUSIC_CHANGELOG": str(self.changelog),
+            "PARAELIO_CHANGELOG": str(self.changelog),
         }
         self.write_assets(b"initial archive")
 

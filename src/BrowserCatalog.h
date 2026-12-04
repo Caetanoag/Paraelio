@@ -7,7 +7,7 @@
 // Discovers installed browsers from XDG desktop entries and the system default
 // from mimeapps.list. Entries are only accepted when their executable or
 // Flatpak app id matches a known browser, so a forged desktop file cannot make
-// QuickMusic run an arbitrary command.
+// Paraelio run an arbitrary command.
 class BrowserCatalog
 {
 public:

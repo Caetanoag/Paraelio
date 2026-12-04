@@ -9,13 +9,13 @@ fi
 repository=$1
 tag=$2
 assets_dir=$3
-archive="quickmusic-${tag#v}-linux-x86_64.tar.gz"
+archive="paraelio-${tag#v}-linux-x86_64.tar.gz"
 checksum="$archive.sha256"
 manifest=update.json
-marker='<!-- quickmusic-release-workflow -->'
+marker='<!-- paraelio-release-workflow -->'
 endpoint="repos/$repository/releases"
 source_dir=$(cd -- "$(dirname -- "$0")/.." && pwd)
-changelog=${QUICKMUSIC_CHANGELOG:-$source_dir/CHANGELOG.md}
+changelog=${PARAELIO_CHANGELOG:-$source_dir/CHANGELOG.md}
 version=${tag#v}
 
 # List drafts as well as published releases. API errors must fail the job.
@@ -61,7 +61,7 @@ $notes
 ## Install or update
 
 Download the Linux x86_64 archive and its SHA-256 file from this release, then
-verify and extract it. New installations run \`./quickmusic-linux/install.sh\`;
+verify and extract it. New installations run \`./paraelio-linux/install.sh\`;
 per-user desktop installations can update from **Preferences → Check for updates**.
 EOF
 )
@@ -75,7 +75,7 @@ jq -n --arg version "${tag#v}" \
 
 if [[ $release == null ]]; then
     gh release create "$tag" --repo "$repository" --verify-tag --draft \
-        --title "QuickMusic $tag" --notes "$body"
+        --title "Paraelio $tag" --notes "$body"
     # GitHub may not list a newly created draft immediately.
     for delay in 0 1 2 4; do
         if (( delay > 0 )); then sleep "$delay"; fi

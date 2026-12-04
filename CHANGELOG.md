@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Rename QuickMusic to Paraelio, including the executable, package, desktop
+  entry, QML module, and installation paths. Existing users must reinstall
+  manually; the previous updater cannot install renamed packages.
+
 ## [1.5.1]
 
 ### Fixed

@@ -76,7 +76,7 @@ protected:
     {
         requests.append(request.url());
         if (interruptArchive && request.url().path().endsWith(".sha256"))
-            return new Reply(request, 200, QByteArray(64, 'a') + "  quickmusic-1.5.0-linux-x86_64.tar.gz\n", this);
+            return new Reply(request, 200, QByteArray(64, 'a') + "  paraelio-1.5.0-linux-x86_64.tar.gz\n", this);
         if (interruptArchive && request.url().path().endsWith(".tar.gz"))
             return new Reply(request, 200, "short", this);
         return new Reply(request, status, body, this);
@@ -107,20 +107,20 @@ bool createLink(const QString &target, const QString &link)
 
 bool createInstallation(const QString &root, const QString &data, const QString &linkRoot = {})
 {
-    for (const auto *directory : {"", "/bin", "/bin/quickmusic-runtime"}) {
+    for (const auto *directory : {"", "/bin", "/bin/paraelio-runtime"}) {
         if (!QDir().mkpath(root + directory))
             return false;
     }
-    for (const auto *file : {"/install.sh", "/bin/quickmusic", "/bin/quickmusic-runtime/muse-backend",
-                             "/bin/quickmusic-runtime/LICENSE", "/LICENSE", "/ARTWORK.md",
-                             "/quickmusic.desktop", "/quickmusic.png"}) {
+    for (const auto *file : {"/install.sh", "/bin/paraelio", "/bin/paraelio-runtime/muse-backend",
+                             "/bin/paraelio-runtime/LICENSE", "/LICENSE", "/ARTWORK.md",
+                             "/paraelio.desktop", "/paraelio.png"}) {
         if (!writeFile(root + file))
             return false;
     }
     const auto targetRoot = linkRoot.isEmpty() ? root : linkRoot;
-    return createLink(targetRoot + "/quickmusic.desktop", data + "/applications/quickmusic.desktop")
-        && createLink(targetRoot + "/quickmusic.png",
-                      data + "/icons/hicolor/scalable/apps/quickmusic.png");
+    return createLink(targetRoot + "/paraelio.desktop", data + "/applications/paraelio.desktop")
+        && createLink(targetRoot + "/paraelio.png",
+                      data + "/icons/hicolor/scalable/apps/paraelio.png");
 }
 }
 
@@ -146,7 +146,7 @@ private slots:
         updates.check();
         QTRY_COMPARE(updates.state(), "available");
         QCOMPARE(updates.candidate(), "1.10.0");
-        QCOMPARE(network.requests.constFirst(), QUrl("https://github.com/Caetanoag/quickmusic/releases/latest/download/update.json"));
+        QCOMPARE(network.requests.constFirst(), QUrl("https://github.com/Caetanoag/paraelio/releases/latest/download/update.json"));
 
         network.body = release("1.4.0");
         updates.check();
@@ -226,7 +226,7 @@ private slots:
         QVERIFY(QTest::qWaitForWindowExposed(window));
         const auto image = window->grabWindow();
         QVERIFY(!image.isNull());
-        const auto output = qEnvironmentVariable("QUICKMUSIC_UPDATE_SCREENSHOTS");
+        const auto output = qEnvironmentVariable("PARAELIO_UPDATE_SCREENSHOTS");
         if (!output.isEmpty())
             QVERIFY(image.save(QDir(output).filePath("github-update.png")));
     }
@@ -287,20 +287,20 @@ private slots:
         QVERIFY(QDir().mkpath(realData));
         QVERIFY(::symlink(QFile::encodeName(realData).constData(),
                           QFile::encodeName(linkedData).constData()) == 0);
-        const auto root = linkedData + "/quickmusic-installation";
+        const auto root = linkedData + "/paraelio-installation";
         QVERIFY(createInstallation(root, linkedData));
         QVERIFY(isManagedInstallation(root));
-        QVERIFY(isManagedExecutable(root + "/bin/quickmusic", root));
-        QVERIFY(!isManagedExecutable(temp.path() + "/quickmusic", root));
+        QVERIFY(isManagedExecutable(root + "/bin/paraelio", root));
+        QVERIFY(!isManagedExecutable(temp.path() + "/paraelio", root));
 
         const auto canonicalRoot = QFileInfo(root).canonicalFilePath();
         QVERIFY(!canonicalRoot.isEmpty());
-        QVERIFY(QFile::remove(linkedData + "/applications/quickmusic.desktop"));
-        QVERIFY(QFile::remove(linkedData + "/icons/hicolor/scalable/apps/quickmusic.png"));
-        QVERIFY(createLink(canonicalRoot + "/quickmusic.desktop",
-                           linkedData + "/applications/quickmusic.desktop"));
-        QVERIFY(createLink(canonicalRoot + "/quickmusic.png",
-                           linkedData + "/icons/hicolor/scalable/apps/quickmusic.png"));
+        QVERIFY(QFile::remove(linkedData + "/applications/paraelio.desktop"));
+        QVERIFY(QFile::remove(linkedData + "/icons/hicolor/scalable/apps/paraelio.png"));
+        QVERIFY(createLink(canonicalRoot + "/paraelio.desktop",
+                           linkedData + "/applications/paraelio.desktop"));
+        QVERIFY(createLink(canonicalRoot + "/paraelio.png",
+                           linkedData + "/icons/hicolor/scalable/apps/paraelio.png"));
         QVERIFY(isManagedInstallation(root));
     }
 
@@ -312,7 +312,7 @@ private slots:
         QVERIFY(QDir().mkpath(data));
         const auto realRoot = data + "/real-installation";
         QVERIFY(createInstallation(realRoot, data));
-        const auto root = data + "/quickmusic-installation";
+        const auto root = data + "/paraelio-installation";
         QVERIFY(::symlink(QFile::encodeName(realRoot).constData(),
                           QFile::encodeName(root).constData()) == 0);
         QVERIFY(!isManagedInstallation(root));
@@ -323,7 +323,7 @@ private slots:
         QTemporaryDir temp;
         QVERIFY(temp.isValid());
         const auto data = temp.path() + "/data";
-        const auto root = data + "/quickmusic-installation";
+        const auto root = data + "/paraelio-installation";
         QVERIFY(createInstallation(root, data));
         QVERIFY(QDir(root).rename("bin", "bin-real"));
         QVERIFY(::symlink(QFile::encodeName(root + "/bin-real").constData(),
@@ -336,13 +336,13 @@ private slots:
         QTemporaryDir temp;
         QVERIFY(temp.isValid());
         const auto data = temp.path() + "/data";
-        const auto root = data + "/quickmusic-installation";
+        const auto root = data + "/paraelio-installation";
         QVERIFY(createInstallation(root, data));
         QVERIFY(writeFile(root + "/unexpected"));
         QVERIFY(!isManagedInstallation(root));
         QVERIFY(QFile::remove(root + "/unexpected"));
 
-        const auto link = data + "/applications/quickmusic.desktop";
+        const auto link = data + "/applications/paraelio.desktop";
         QVERIFY(QFile::remove(link));
         QVERIFY(writeFile(data + "/outside.desktop"));
         QVERIFY(createLink(data + "/outside.desktop", link));

@@ -33,7 +33,7 @@ struct Artwork::Images {
     QMutex mutex;
     QImage cover;
     QImage backdrop;
-    QImage placeholder = circularCrop(QImage(":/qt/qml/QuickMusic/assets/placeholder.png"));
+    QImage placeholder = circularCrop(QImage(":/qt/qml/Paraelio/assets/placeholder.png"));
 };
 
 class Artwork::Provider final : public QQuickImageProvider

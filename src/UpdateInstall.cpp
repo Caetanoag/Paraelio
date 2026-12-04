@@ -14,12 +14,12 @@ QString updateInstallationRoot()
 {
     const auto dataPath = qEnvironmentVariable("XDG_DATA_HOME");
     const auto home = QDir::isAbsolutePath(dataPath) ? dataPath : QDir::homePath() + "/.local/share";
-    return QDir(home).absoluteFilePath("quickmusic-installation");
+    return QDir(home).absoluteFilePath("paraelio-installation");
 }
 
 bool isManagedExecutable(const QString &executable, const QString &root)
 {
-    const auto expected = QFileInfo(root + "/bin/quickmusic").canonicalFilePath();
+    const auto expected = QFileInfo(root + "/bin/paraelio").canonicalFilePath();
     return !expected.isEmpty() && QFileInfo(executable).canonicalFilePath() == expected;
 }
 
@@ -34,10 +34,10 @@ bool isManagedInstallation(const QString &root)
     const auto canonicalRoot = rootInfo.canonicalFilePath();
     if (canonicalRoot.isEmpty())
         return false;
-    const QStringList directories{"", "/bin", "/bin/quickmusic-runtime"};
-    const QStringList files{"/install.sh", "/bin/quickmusic", "/bin/quickmusic-runtime/muse-backend",
-                           "/bin/quickmusic-runtime/LICENSE", "/LICENSE", "/ARTWORK.md",
-                           "/quickmusic.desktop", "/quickmusic.png"};
+    const QStringList directories{"", "/bin", "/bin/paraelio-runtime"};
+    const QStringList files{"/install.sh", "/bin/paraelio", "/bin/paraelio-runtime/muse-backend",
+                           "/bin/paraelio-runtime/LICENSE", "/LICENSE", "/ARTWORK.md",
+                           "/paraelio.desktop", "/paraelio.png"};
     for (const auto &relative : directories) {
         const QFileInfo info(cleanRoot + relative);
         if (!info.isDir() || info.isSymLink() || info.ownerId() != getuid())
@@ -55,15 +55,15 @@ bool isManagedInstallation(const QString &root)
         if (!directories.contains(path) && !files.contains(path)) {
             const auto info = contents.fileInfo();
             if (!info.isFile() || info.isSymLink() || info.ownerId() != getuid()
-                || (path != "/build-info.json" && path != "/bin/quickmusic-updater"))
+                || (path != "/build-info.json" && path != "/bin/paraelio-updater"))
                 return false;
         }
     }
     const QDir data(QFileInfo(cleanRoot).absolutePath());
-    const auto desktop = data.filePath("applications/quickmusic.desktop");
-    const auto icon = data.filePath("icons/hicolor/scalable/apps/quickmusic.png");
-    const auto expectedDesktop = QFileInfo(canonicalRoot + "/quickmusic.desktop").canonicalFilePath();
-    const auto expectedIcon = QFileInfo(canonicalRoot + "/quickmusic.png").canonicalFilePath();
+    const auto desktop = data.filePath("applications/paraelio.desktop");
+    const auto icon = data.filePath("icons/hicolor/scalable/apps/paraelio.png");
+    const auto expectedDesktop = QFileInfo(canonicalRoot + "/paraelio.desktop").canonicalFilePath();
+    const auto expectedIcon = QFileInfo(canonicalRoot + "/paraelio.png").canonicalFilePath();
     return !expectedDesktop.isEmpty() && !expectedIcon.isEmpty()
         && QFileInfo(desktop).isSymLink()
         && QFileInfo(desktop).canonicalFilePath() == expectedDesktop

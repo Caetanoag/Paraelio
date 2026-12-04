@@ -114,11 +114,11 @@ private slots:
         const auto plainImage = window->grabWindow();
         QVERIFY(!plainImage.isNull());
         QVERIFY(timedImage != plainImage);
-        const auto screenshotDirectory = qEnvironmentVariable("QUICKMUSIC_LYRICS_SCREENSHOTS");
+        const auto screenshotDirectory = qEnvironmentVariable("PARAELIO_LYRICS_SCREENSHOTS");
         if (!screenshotDirectory.isEmpty()) {
             const QDir output(screenshotDirectory);
-            QVERIFY(timedImage.save(output.filePath("quickmusic-timed-lyrics.png")));
-            QVERIFY(plainImage.save(output.filePath("quickmusic-plain-lyrics.png")));
+            QVERIFY(timedImage.save(output.filePath("paraelio-timed-lyrics.png")));
+            QVERIFY(plainImage.save(output.filePath("paraelio-plain-lyrics.png")));
         }
     }
 

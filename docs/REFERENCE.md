@@ -1,5 +1,5 @@
-# QuickMusic
-QuickMusic is a Linux desktop player for YouTube Music. Browse personalized
+# Paraelio
+Paraelio is a Linux desktop player for YouTube Music. Browse personalized
 recommendations, search for tracks and collections, and manage the playback
 queue. `muse-backend` handles playback, authentication, library access, and
 session persistence.
@@ -11,22 +11,22 @@ same overlay.
 Extract the Linux x86_64 archive and run its included installer as your
 regular user. Use the filename of your download in the first command.
 ```sh
-tar -xzf quickmusic-0.1.0-linux-x86_64.tar.gz
-./quickmusic-linux/install.sh
+tar -xzf paraelio-0.1.0-linux-x86_64.tar.gz
+./paraelio-linux/install.sh
 ```
-Open **QuickMusic** from the application menu. The installer registers the
-launcher and its icon and copies QuickMusic, the bundled backend, and its
-license into `quickmusic-installation/` under your XDG data directory. It
+Open **Paraelio** from the application menu. The installer registers the
+launcher and its icon and copies Paraelio, the bundled backend, and its
+license into `paraelio-installation/` under your XDG data directory. It
 uses the `XDG_DATA_HOME` of your desktop session, or `~/.local/share` by
 default. The extracted archive can be removed after installation.
 If you need to set up an account, run the packaged backend's `setup` command
-before opening QuickMusic.
+before opening Paraelio.
 ```sh
-"$HOME/.local/share/quickmusic-installation/bin/quickmusic-runtime/muse-backend" setup
+"$HOME/.local/share/paraelio-installation/bin/paraelio-runtime/muse-backend" setup
 ```
-To uninstall, close QuickMusic and run the installed copy of the installer.
+To uninstall, close Paraelio and run the installed copy of the installer.
 ```sh
-"$HOME/.local/share/quickmusic-installation/install.sh" --uninstall
+"$HOME/.local/share/paraelio-installation/install.sh" --uninstall
 ```
 If your desktop session sets `XDG_DATA_HOME`, use that directory in place of
 `$HOME/.local/share` in these commands. To replace an older archive
@@ -68,36 +68,36 @@ absolute path if you use a different location.
 cmake -S . -B build/package -DCMAKE_BUILD_TYPE=Release \\
   -DMUSE_BACKEND_DIR="$PWD/../muse-backend" -DCMAKE_INSTALL_BINDIR=bin
 cmake --build build/package
-cmake --install build/package --prefix "$PWD/build/quickmusic-linux"
-tar -czf build/quickmusic-linux.tar.gz -C build quickmusic-linux
+cmake --install build/package --prefix "$PWD/build/paraelio-linux"
+tar -czf build/paraelio-linux.tar.gz -C build paraelio-linux
 ```
-The archive contains a relocatable directory. Keep `quickmusic-runtime/` beside
-`quickmusic` after extracting or moving it. That runtime directory contains the
+The archive contains a relocatable directory. Keep `paraelio-runtime/` beside
+`paraelio` after extracting or moving it. That runtime directory contains the
 backend executable and its license.
 The target system needs the Qt runtime modules listed under [Build](#build)
 and the system `libmpv` shared library. Build both executables for the target
 architecture and a compatible Linux distribution.
-From the checkout, extract the archive and launch QuickMusic. Run `setup`
+From the checkout, extract the archive and launch Paraelio. Run `setup`
 first if you need to sign in. The backend uses its usual XDG locations for
 account and session files.
 ```sh
-tar -xzf build/quickmusic-linux.tar.gz
-./quickmusic-linux/bin/quickmusic-runtime/muse-backend setup
-./quickmusic-linux/bin/quickmusic
+tar -xzf build/paraelio-linux.tar.gz
+./paraelio-linux/bin/paraelio-runtime/muse-backend setup
+./paraelio-linux/bin/paraelio
 ```
 ## Automated releases
 The [release workflow](.github/workflows/release.yml) builds on an Ubuntu
 24.04 x86_64 runner with Qt 6.8.3. It resolves the Muse Backend checkout from
 its `main` once at build time. The archive records both source commits and
-versions in `quickmusic-linux/build-info.json`. The target system provides
+versions in `paraelio-linux/build-info.json`. The target system provides
 Qt and `libmpv` as described under [Package for Linux](#package-for-linux).
-Set up the `release-build` GitHub Actions environment in the QuickMusic
+Set up the `release-build` GitHub Actions environment in the Paraelio
 repository. Allow `main` and version tags from trusted maintainers. Add
 `MUSE_BACKEND_READ_TOKEN` as an environment secret with read-only Contents
-access to `Caetanoag/muse-backend`. The publishing job uses the QuickMusic
+access to `Caetanoag/muse-backend`. The publishing job uses the Paraelio
 workflow token with Contents write access.
-Run **Build and release QuickMusic** manually on `main` to build and test
-the archive as a workflow artifact. For a release, set the QuickMusic
+Run **Build and release Paraelio** manually on `main` to build and test
+the archive as a workflow artifact. For a release, set the Paraelio
 version in `CMakeLists.txt` and `src/main.cpp`, then push the corresponding
 `vMAJOR.MINOR.PATCH` tag on a commit in `main`. Selecting that tag in a
 manual run also builds and publishes its release. A retry replaces the
@@ -106,19 +106,19 @@ their original assets.
 Download both release assets into the same directory, then verify and
 extract the archive. Substitute the published version if it differs.
 ```sh
-sha256sum --check quickmusic-0.1.0-linux-x86_64.tar.gz.sha256
-tar -xzf quickmusic-0.1.0-linux-x86_64.tar.gz
-cat quickmusic-linux/build-info.json
+sha256sum --check paraelio-0.1.0-linux-x86_64.tar.gz.sha256
+tar -xzf paraelio-0.1.0-linux-x86_64.tar.gz
+cat paraelio-linux/build-info.json
 ```
 ## Install on Linux
 After compiling the package build, choose one of these installers and run it
 from the checkout root. Each uses `build/package` by default and installs a
-launcher named `quickmusic`.
+launcher named `paraelio`.
 ```sh
 ./scripts/install.sh --local
 ./scripts/install.py --local
-c++ -std=c++17 -O2 "$PWD/scripts/install.cpp" -o build/install-quickmusic
-./build/install-quickmusic --local
+c++ -std=c++17 -O2 "$PWD/scripts/install.cpp" -o build/install-paraelio
+./build/install-paraelio --local
 ```
 The C++ compile command uses the absolute source path so the installer can
 find the checkout when launched from another directory. The Python installer
@@ -133,10 +133,10 @@ must have `MUSE_BACKEND_DIR` set and `CMAKE_INSTALL_BINDIR=bin`.
 ```sh
 ./scripts/install.sh --local --build-dir "/path/to/package build"
 ./scripts/install.py --local --check
-./build/install-quickmusic --global --check
+./build/install-paraelio --global --check
 ```
-Installation places `quickmusic-runtime/muse-backend` and
-`quickmusic-runtime/LICENSE` next to `quickmusic` in the selected bin directory.
+Installation places `paraelio-runtime/muse-backend` and
+`paraelio-runtime/LICENSE` next to `paraelio` in the selected bin directory.
 The installers check that both executables run with `--version` and that the
 license is readable and nonempty. Use `--check` with either destination to run
 these checks on an existing installation without copying files or accessing
@@ -157,18 +157,18 @@ explains why and leaves the choice to the user.
 Account lookups and setup requests use the backend's typed error codes when
 available. Older backends keep the previous behavior: a static browser list and
 generic error messages. Sign in to YouTube Music in the selected browser, then
-return to QuickMusic to search for the account.
+return to Paraelio to search for the account.
 
 ## Run
-The packaged QuickMusic reuses a backend listening on the default socket. If
-the socket is missing or refuses the first connection, QuickMusic starts the
-bundled backend. Closing the window gives a backend started by QuickMusic up
+The packaged Paraelio reuses a backend listening on the default socket. If
+the socket is missing or refuses the first connection, Paraelio starts the
+bundled backend. Closing the window gives a backend started by Paraelio up
 to 10 seconds to shut down and save the session. An already running service
-continues running after QuickMusic closes.
+continues running after Paraelio closes.
 For a development build with an empty `MUSE_BACKEND_DIR`, set up your account
 with `muse-backend setup` if needed. Start `muse-backend serve` in one terminal
-and run `./build/quickmusic` in another.
-QuickMusic uses `$XDG_RUNTIME_DIR/muse-backend.sock` by default. If
+and run `./build/paraelio` in another.
+Paraelio uses `$XDG_RUNTIME_DIR/muse-backend.sock` by default. If
 `XDG_RUNTIME_DIR` is unset, it uses
 `$XDG_CONFIG_HOME/muse-backend/muse-backend.sock`, with `~/.config` as the
 default configuration base. Pass `--socket /path/to/muse-backend.sock` to use
@@ -190,4 +190,4 @@ tracks. A failed or empty radio lookup leaves playback and the queue in place.
 These actions require a backend with the `home` and `radio` IPC commands.
 See the [changelog](CHANGELOG.md) for user-visible changes and the
 [backend IPC reference](https\://github.com/Caetanoag/muse-backend/blob/main/API.md)
-for the protocol used by QuickMusic.
+for the protocol used by Paraelio.

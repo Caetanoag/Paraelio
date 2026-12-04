@@ -28,23 +28,23 @@ class DesktopInstallTest(unittest.TestCase):
             location = root / directory
             location.mkdir(mode=0o700)
             self.env[variable] = str(location)
-        self.env["QUICKMUSIC_TEST_LAUNCHED"] = str(root / "launched")
+        self.env["PARAELIO_TEST_LAUNCHED"] = str(root / "launched")
         self.data_dir = home / ".local/share"
         self.archive = root / "extracted package"
-        runtime = self.archive / "bin/quickmusic-runtime"
+        runtime = self.archive / "bin/paraelio-runtime"
         runtime.mkdir(parents=True)
         self.installer = self.archive / "install.sh"
         shutil.copy2(SOURCE / "scripts/install-desktop.sh", self.installer)
-        assets = self.archive / "share/quickmusic"
+        assets = self.archive / "share/paraelio"
         assets.mkdir(parents=True)
-        for name in ("quickmusic.desktop", "quickmusic.png"):
+        for name in ("paraelio.desktop", "paraelio.png"):
             shutil.copy2(SOURCE / "assets" / name, assets / name)
-        self.license_dir = self.archive / "share/licenses/quickmusic"
+        self.license_dir = self.archive / "share/licenses/paraelio"
         self.license_dir.mkdir(parents=True)
         for name in ("LICENSE", "ARTWORK.md"):
             shutil.copy2(SOURCE / name, self.license_dir / name)
-        launcher = self.archive / "bin/quickmusic"
-        launcher.write_text('#!/bin/sh\nprintf "%s\\n" "$0" > "$QUICKMUSIC_TEST_LAUNCHED"\n')
+        launcher = self.archive / "bin/paraelio"
+        launcher.write_text('#!/bin/sh\nprintf "%s\\n" "$0" > "$PARAELIO_TEST_LAUNCHED"\n')
         launcher.chmod(0o755)
         backend = runtime / "muse-backend"
         backend.write_text("#!/bin/sh\nexit 0\n")
@@ -69,19 +69,19 @@ class DesktopInstallTest(unittest.TestCase):
             path.write_text("keep\n")
 
         self.run_installer(self.installer)
-        installed = self.data_dir / "quickmusic-installation"
-        for binary in ("quickmusic", "quickmusic-runtime/muse-backend"):
+        installed = self.data_dir / "paraelio-installation"
+        for binary in ("paraelio", "paraelio-runtime/muse-backend"):
             self.assertTrue(os.access(installed / "bin" / binary, os.X_OK))
-        license_path = installed / "bin/quickmusic-runtime/LICENSE"
+        license_path = installed / "bin/paraelio-runtime/LICENSE"
         self.assertEqual(license_path.read_text(), "Test backend license\n")
         for name in ("LICENSE", "ARTWORK.md"):
             self.assertEqual((installed / name).read_bytes(), (self.license_dir / name).read_bytes())
-        desktop_entry = self.data_dir / "applications/quickmusic.desktop"
-        icon = self.data_dir / "icons/hicolor/scalable/apps/quickmusic.png"
-        self.assertEqual(desktop_entry.resolve(), installed / "quickmusic.desktop")
-        self.assertEqual(icon.resolve(), installed / "quickmusic.png")
-        self.assertEqual(icon.read_bytes(), (SOURCE / "assets/quickmusic.png").read_bytes())
-        self.assertIn("Icon=quickmusic\n", desktop_entry.read_text())
+        desktop_entry = self.data_dir / "applications/paraelio.desktop"
+        icon = self.data_dir / "icons/hicolor/scalable/apps/paraelio.png"
+        self.assertEqual(desktop_entry.resolve(), installed / "paraelio.desktop")
+        self.assertEqual(icon.resolve(), installed / "paraelio.png")
+        self.assertEqual(icon.read_bytes(), (SOURCE / "assets/paraelio.png").read_bytes())
+        self.assertIn("Icon=paraelio\n", desktop_entry.read_text())
 
         self.archive.rename(self.archive.with_name("moved package"))
         self.run_installer(installed / "install.sh", "--uninstall")
@@ -96,27 +96,27 @@ class DesktopInstallTest(unittest.TestCase):
         data_dir = self.archive.parent / "data with spaces, $ and %f"
         self.env["XDG_DATA_HOME"] = str(data_dir)
         self.run_installer(self.installer)
-        desktop_entry = data_dir / "applications/quickmusic.desktop"
+        desktop_entry = data_dir / "applications/paraelio.desktop"
         subprocess.run(["gio", "launch", desktop_entry], env=self.env, check=True)
 
-        launched = Path(self.env["QUICKMUSIC_TEST_LAUNCHED"])
+        launched = Path(self.env["PARAELIO_TEST_LAUNCHED"])
         deadline = time.monotonic() + 3
         while not launched.exists() and time.monotonic() < deadline:
             time.sleep(0.05)
         self.assertEqual(
-            launched.read_text().strip(), str(data_dir / "quickmusic-installation/bin/quickmusic")
+            launched.read_text().strip(), str(data_dir / "paraelio-installation/bin/paraelio")
         )
 
     def test_existing_entry_is_preserved_if_registration_fails(self):
-        desktop_entry = self.data_dir / "applications/quickmusic.desktop"
+        desktop_entry = self.data_dir / "applications/paraelio.desktop"
         desktop_entry.parent.mkdir(parents=True)
         desktop_entry.write_text("original\n")
 
         result = self.run_installer(self.installer, check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(desktop_entry.read_text(), "original\n")
-        self.assertFalse((self.data_dir / "quickmusic-installation").exists())
-        self.assertFalse((self.data_dir / "icons/hicolor/scalable/apps/quickmusic.png").is_symlink())
+        self.assertFalse((self.data_dir / "paraelio-installation").exists())
+        self.assertFalse((self.data_dir / "icons/hicolor/scalable/apps/paraelio.png").is_symlink())
 
     def test_installation_requires_license_and_artwork_notices(self):
         for name in ("LICENSE", "ARTWORK.md"):
@@ -125,6 +125,6 @@ class DesktopInstallTest(unittest.TestCase):
                 path.unlink()
                 result = self.run_installer(self.installer, check=False)
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn("extract the complete QuickMusic archive", result.stderr)
-                self.assertFalse((self.data_dir / "quickmusic-installation").exists())
+                self.assertIn("extract the complete Paraelio archive", result.stderr)
+                self.assertFalse((self.data_dir / "paraelio-installation").exists())
                 shutil.copy2(SOURCE / name, path)

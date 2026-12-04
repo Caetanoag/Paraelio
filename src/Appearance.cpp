@@ -88,7 +88,7 @@ QVariantMap loadColors(const QString &path)
 
 Appearance::Appearance()
     : Appearance(QDir(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation))
-                     .filePath("quickmusic/settings.ini"), defaultPalettePath())
+                     .filePath("paraelio/settings.ini"), defaultPalettePath())
 {
 }
 
@@ -114,7 +114,7 @@ QString Appearance::message() const
     if (m_saveFailed)
         return tr("Não foi possível salvar a aparência.");
     if (m_usePywal != m_startupPreference)
-        return tr("Reabra o QuickMusic para aplicar a aparência.");
+        return tr("Reabra o Paraelio para aplicar a aparência.");
     if (m_startupPreference && m_colors.isEmpty())
         return tr("Paleta do pywal indisponível. Usando a aparência padrão.");
     return {};

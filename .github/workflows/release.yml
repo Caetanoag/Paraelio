@@ -1,4 +1,4 @@
-name: Build and release QuickMusic
+name: Build and release Paraelio
 
 on:
   push:
@@ -9,29 +9,29 @@ permissions:
   contents: read
 
 concurrency:
-  group: quickmusic-release-${{ github.ref }}
+  group: paraelio-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
-    if: github.repository == 'Caetanoag/quickmusic'
+    if: github.repository_id == '1479675146'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: release-build
     outputs:
       tag: ${{ steps.ref.outputs.tag }}
-      quickmusic_sha: ${{ steps.ref.outputs.sha }}
+      paraelio_sha: ${{ steps.ref.outputs.sha }}
     steps:
-      - name: Check out QuickMusic
+      - name: Check out Paraelio
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          path: quickmusic
+          path: paraelio
           fetch-depth: 0
           persist-credentials: false
 
       - name: Verify the source ref
         id: ref
-        working-directory: quickmusic
+        working-directory: paraelio
         run: |
           set -euo pipefail
           tag=
@@ -65,7 +65,7 @@ jobs:
           python-version: '3.12'
 
       - name: Test release publication and retries
-        working-directory: quickmusic
+        working-directory: paraelio
         run: python -m unittest discover -s tests -v
 
       - name: Install Qt
@@ -110,7 +110,7 @@ jobs:
           fi
 
       - name: Build and check the relocatable package
-        working-directory: quickmusic
+        working-directory: paraelio
         env:
           RELEASE_TAG: ${{ steps.ref.outputs.tag }}
         run: |
@@ -123,15 +123,15 @@ jobs:
           tar -xzf ./*.tar.gz -C "$RUNNER_TEMP/extracted"
 
       - name: Test the packaged updater
-        working-directory: quickmusic
+        working-directory: paraelio
         env:
-          QUICKMUSIC_TEST_UPDATER: ${{ runner.temp }}/extracted/quickmusic-linux/bin/quickmusic-updater
+          PARAELIO_TEST_UPDATER: ${{ runner.temp }}/extracted/paraelio-linux/bin/paraelio-updater
         run: python3 -m unittest discover -s tests -p test_update_installer.py -v
 
       - name: Test the packaged backend process
         working-directory: muse-backend
         env:
-          MUSE_TEST_BINARY: ${{ runner.temp }}/extracted/quickmusic-linux/bin/quickmusic-runtime/muse-backend
+          MUSE_TEST_BINARY: ${{ runner.temp }}/extracted/paraelio-linux/bin/paraelio-runtime/muse-backend
         run: |
           set -euo pipefail
           report="$RUNNER_TEMP/backend-tests.xml"
@@ -151,17 +151,17 @@ jobs:
           PY
 
       - name: Test the packaged app and bundled backend
-        working-directory: quickmusic
+        working-directory: paraelio
         env:
           QT_DEBUG_PLUGINS: '1'
         run: |
           xvfb-run -a dbus-run-session -- python3 tests/smoke_release.py \
-            "$RUNNER_TEMP/extracted/quickmusic-linux/bin/quickmusic"
+            "$RUNNER_TEMP/extracted/paraelio-linux/bin/paraelio"
 
       - name: Store the verified package
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: quickmusic-linux-x86_64
+          name: paraelio-linux-x86_64
           path: |
             ${{ runner.temp }}/release/*.tar.gz
             ${{ runner.temp }}/release/*.sha256
@@ -177,23 +177,23 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Check out the validated QuickMusic source
+      - name: Check out the validated Paraelio source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: ${{ needs.build.outputs.quickmusic_sha }}
+          ref: ${{ needs.build.outputs.paraelio_sha }}
           persist-credentials: false
 
       - name: Download the verified package
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: quickmusic-linux-x86_64
+          name: paraelio-linux-x86_64
           path: ${{ runner.temp }}/release
 
       - name: Publish the tag's release
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.build.outputs.tag }}
-          QUICKMUSIC_SHA: ${{ needs.build.outputs.quickmusic_sha }}
+          PARAELIO_SHA: ${{ needs.build.outputs.paraelio_sha }}
         run: |
           set -euo pipefail
           ref="refs/tags/$RELEASE_TAG"
@@ -203,7 +203,7 @@ jobs:
               $2 == ref "^{}" { peeled = $1 }
               END { print (peeled ? peeled : tag) }
           ' <<< "$tag_refs")
-          if [[ $tag_sha != "$QUICKMUSIC_SHA" ]]; then
+          if [[ $tag_sha != "$PARAELIO_SHA" ]]; then
             echo "The release tag changed after the build."
             exit 1
           fi

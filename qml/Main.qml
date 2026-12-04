@@ -20,7 +20,7 @@ ApplicationWindow {
     property string noticeMessage
     property bool onboardingShown: false
 
-    title: "QuickMusic"
+    title: "Paraelio"
     width: 1060
     height: 760
     minimumWidth: 520
@@ -219,7 +219,7 @@ ApplicationWindow {
 
                 Text {
                     visible: window.width >= 700
-                    text: "QuickMusic"
+                    text: "Paraelio"
                     color: Theme.color("foreground", "#f5f6ff")
                     font.pixelSize: 18
                     font.weight: Font.DemiBold

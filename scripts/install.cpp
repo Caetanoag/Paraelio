@@ -16,8 +16,8 @@ namespace fs = std::filesystem;
 
 namespace {
 
-constexpr char usage[] = R"(Usage: install-quickmusic (--local | --global) [--build-dir PATH] [--check]
-       install-quickmusic --help
+constexpr char usage[] = R"(Usage: install-paraelio (--local | --global) [--build-dir PATH] [--check]
+       install-paraelio --help
 
   --local           Use $HOME/.local/bin
   --global          Use /usr/local/bin
@@ -25,8 +25,8 @@ constexpr char usage[] = R"(Usage: install-quickmusic (--local | --global) [--bu
   --check           Verify the installed files and versions without using the build
 )";
 
-const fs::path backendPath = "quickmusic-runtime/muse-backend";
-const fs::path licensePath = "quickmusic-runtime/LICENSE";
+const fs::path backendPath = "paraelio-runtime/muse-backend";
+const fs::path licensePath = "paraelio-runtime/LICENSE";
 
 int usageError(const std::string &message)
 {
@@ -41,7 +41,7 @@ public:
     {
         const char *tmpdir = std::getenv("TMPDIR");
         auto pattern = (fs::absolute(tmpdir && *tmpdir ? tmpdir : "/tmp") /
-                        "quickmusic-install.XXXXXX").string();
+                        "paraelio-install.XXXXXX").string();
         if (!mkdtemp(pattern.data()))
             throw std::system_error(errno, std::generic_category(), "creating the temporary install prefix");
         path = pattern;
@@ -123,8 +123,8 @@ void validateCache(const fs::path &buildDir)
     }
     if (stream.bad())
         throw std::runtime_error(readError);
-    if (project != "QuickMusic" || backend.empty() || bindir != "bin") {
-        throw std::runtime_error("validating " + cache.string() + ": expected a QuickMusic build with "
+    if (project != "Paraelio" || backend.empty() || bindir != "bin") {
+        throw std::runtime_error("validating " + cache.string() + ": expected a Paraelio build with "
                                  "MUSE_BACKEND_DIR set and CMAKE_INSTALL_BINDIR=bin");
     }
 }
@@ -132,7 +132,7 @@ void validateCache(const fs::path &buildDir)
 void validateFiles(const std::string &step, const fs::path &directory)
 {
     std::error_code error;
-    for (const auto &executable : {directory / "quickmusic", directory / backendPath}) {
+    for (const auto &executable : {directory / "paraelio", directory / backendPath}) {
         if (!fs::is_regular_file(executable, error) || access(executable.c_str(), X_OK) != 0)
             throw std::runtime_error(step + ": missing or non-executable file: " + executable.string());
     }
@@ -160,14 +160,14 @@ void install(const fs::path &buildDir, const fs::path &destination, bool global)
 {
     validateCache(buildDir);
     const TemporaryPrefix stage;
-    run("staging the QuickMusic build: " + buildDir.string(),
+    run("staging the Paraelio build: " + buildDir.string(),
         {"env", "-u", "DESTDIR", "cmake", "--install", buildDir.string(), "--prefix", stage.path.string()});
 
     const auto bin = stage.path / "bin";
     validateFiles("validating staged files", bin);
     copyFile(bin / backendPath, destination / backendPath, "755", global);
     copyFile(bin / licensePath, destination / licensePath, "644", global);
-    copyFile(bin / "quickmusic", destination / "quickmusic", "755", global);
+    copyFile(bin / "paraelio", destination / "paraelio", "755", global);
 }
 
 } // namespace
@@ -217,11 +217,11 @@ int main(int argc, char *argv[])
         }
 
         validateFiles("validating installed files", destination);
-        const auto launcher = (destination / "quickmusic").string();
+        const auto launcher = (destination / "paraelio").string();
         const auto backend = (destination / backendPath).string();
         run("running " + launcher + " --version", {"env", "QT_QPA_PLATFORM=offscreen", launcher, "--version"});
         run("running " + backend + " --version", {backend, "--version"});
-        std::cout << (check ? "Verified" : "Installed") << " QuickMusic at " << launcher << '\n';
+        std::cout << (check ? "Verified" : "Installed") << " Paraelio at " << launcher << '\n';
     } catch (const std::exception &error) {
         std::cerr << "error: " << error.what() << '\n';
         return 1;

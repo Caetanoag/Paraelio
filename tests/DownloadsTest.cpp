@@ -134,7 +134,7 @@ private slots:
         const auto library = window->grabWindow();
         QVERIFY(!library.isNull());
         QVERIFY(progress != library);
-        const auto screenshots = qEnvironmentVariable("QUICKMUSIC_DOWNLOADS_SCREENSHOTS");
+        const auto screenshots = qEnvironmentVariable("PARAELIO_DOWNLOADS_SCREENSHOTS");
         if (!screenshots.isEmpty()) {
             const QDir output(screenshots);
             QVERIFY(progress.save(output.filePath("download-progress.png")));

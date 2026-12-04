@@ -121,11 +121,11 @@ private slots:
                 qunsetenv("XDG_CACHE_HOME");
             else
                 qputenv("XDG_CACHE_HOME", previousCache);
-            qunsetenv("QUICKMUSIC_TEST_BACKEND_SOCKET");
+            qunsetenv("PARAELIO_TEST_BACKEND_SOCKET");
         });
         const auto path = directory.filePath("backend.sock");
         qputenv("XDG_CACHE_HOME", QFile::encodeName(blockedCache.fileName()));
-        qputenv("QUICKMUSIC_TEST_BACKEND_SOCKET", path.toUtf8());
+        qputenv("PARAELIO_TEST_BACKEND_SOCKET", path.toUtf8());
         PlayerController player(path, QCoreApplication::applicationFilePath());
         player.start();
         QTRY_VERIFY(player.retryRequired());
@@ -145,7 +145,7 @@ private slots:
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
         const auto path = directory.filePath("backend.sock");
-        qputenv("QUICKMUSIC_TEST_BACKEND_SOCKET", path.toUtf8());
+        qputenv("PARAELIO_TEST_BACKEND_SOCKET", path.toUtf8());
         PlayerController player(path, QCoreApplication::applicationFilePath());
         player.start();
         QTRY_VERIFY(player.connected());
@@ -176,7 +176,7 @@ private slots:
         QSignalSpy finished(&player, &PlayerController::shutdownFinished);
         player.shutdown();
         QTRY_COMPARE(finished.size(), 1);
-        qunsetenv("QUICKMUSIC_TEST_BACKEND_SOCKET");
+        qunsetenv("PARAELIO_TEST_BACKEND_SOCKET");
     }
 
     void restartsOwnedProcessAndOffersManualRetry()
@@ -184,7 +184,7 @@ private slots:
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
         const auto path = directory.filePath("backend.sock");
-        qputenv("QUICKMUSIC_TEST_BACKEND_SOCKET", path.toUtf8());
+        qputenv("PARAELIO_TEST_BACKEND_SOCKET", path.toUtf8());
         PlayerController player(path, QCoreApplication::applicationFilePath());
         player.start();
         QString lastInstance;
@@ -211,7 +211,7 @@ private slots:
         QSignalSpy finished(&player, &PlayerController::shutdownFinished);
         player.shutdown();
         QTRY_COMPARE(finished.size(), 1);
-        qunsetenv("QUICKMUSIC_TEST_BACKEND_SOCKET");
+        qunsetenv("PARAELIO_TEST_BACKEND_SOCKET");
     }
 
     void preservesIndependentBackend_data()
@@ -227,7 +227,7 @@ private slots:
         QTemporaryDir directory;
         QVERIFY(directory.isValid());
         const auto path = directory.filePath("backend.sock");
-        qputenv("QUICKMUSIC_TEST_BACKEND_SOCKET", path.toUtf8());
+        qputenv("PARAELIO_TEST_BACKEND_SOCKET", path.toUtf8());
         QProcess external;
         external.start(QCoreApplication::applicationFilePath(), {"serve"});
         QVERIFY(external.waitForStarted());
@@ -262,7 +262,7 @@ private slots:
         QCOMPARE(external.state(), QProcess::Running);
         external.terminate();
         QVERIFY(external.waitForFinished());
-        qunsetenv("QUICKMUSIC_TEST_BACKEND_SOCKET");
+        qunsetenv("PARAELIO_TEST_BACKEND_SOCKET");
     }
 
     void incompatibleReplies_data()
@@ -392,7 +392,7 @@ int main(int argc, char **argv)
                 std::raise(SIGKILL);
             return false;
         };
-        const auto path = qEnvironmentVariable("QUICKMUSIC_TEST_BACKEND_SOCKET");
+        const auto path = qEnvironmentVariable("PARAELIO_TEST_BACKEND_SOCKET");
         if (path.isEmpty())
             return 1;
         backend.settingsPath = path + ".settings";
