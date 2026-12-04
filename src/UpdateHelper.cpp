@@ -174,7 +174,8 @@ int commit(const QString &workspace, const QString &version, bool restart, const
     bool cacheUnavailable = false;
     const auto active = probe(root + "/bin/paraelio", "--version", workspace).output;
     if (isManagedInstallation(root) && validStage && active.startsWith("Paraelio ")
-        && isNewerUpdateVersion(version, active.mid(11)) && exchange(stage, root)) {
+        && isNewerUpdateVersion(version, active.mid(active.indexOf(u' ') + 1))
+        && exchange(stage, root)) {
         const auto check = checkStartup(root, version, workspace);
         cacheUnavailable = check == StartupCheck::CacheUnavailable;
         if (check == StartupCheck::Passed) {
