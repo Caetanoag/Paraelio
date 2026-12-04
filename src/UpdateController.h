@@ -8,6 +8,13 @@
 #include <QtQmlIntegration/qqmlintegration.h>
 #include <memory>
 
+enum class UpdateEligibility {
+    Eligible,
+    UnmanagedExecutable,
+    InvalidInstallation,
+    MissingUpdater
+};
+
 class UpdateController final : public QObject
 {
     Q_OBJECT
@@ -22,7 +29,7 @@ class UpdateController final : public QObject
     Q_PROPERTY(double progress READ progress NOTIFY changed FINAL)
 
 public:
-    explicit UpdateController(bool eligible, QNetworkAccessManager *network = nullptr);
+    explicit UpdateController(UpdateEligibility eligibility, QNetworkAccessManager *network = nullptr);
 
     QString state() const { return m_state; }
     QString current() const;
@@ -63,9 +70,10 @@ private:
     QString m_candidate;
     QString m_state = "idle";
     QString m_message;
+    UpdateEligibility m_eligibility;
+    QString m_ineligibleReason;
     Step m_step = Step::Metadata;
     qint64 m_archiveSize = 0;
     qint64 m_received = 0;
     double m_progress = 0;
-    bool m_eligible;
 };
