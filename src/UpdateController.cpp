@@ -6,7 +6,6 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
-#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkReply>
@@ -15,9 +14,9 @@
 #include <QTimer>
 
 namespace {
-const QUrl LatestRelease("https://api.github.com/repos/Caetanoag/quickmusic/releases/latest");
+const QUrl LatestRelease("https://github.com/Caetanoag/quickmusic/releases/latest/download/update.json");
 const QString ReleaseRoot("https://github.com/Caetanoag/quickmusic/releases/");
-constexpr qint64 MetadataLimit = 1024 * 1024;
+constexpr qint64 MetadataLimit = 16 * 1024;
 
 bool secureUrl(const QUrl &url)
 {
@@ -95,11 +94,17 @@ void UpdateController::check()
 void UpdateController::request(const QUrl &url, Step step, int redirects)
 {
     const auto host = url.host();
-    const auto expected = step == Step::Archive ? m_archiveUrl : m_checksumUrl;
+    const auto expected = step == Step::Metadata ? LatestRelease
+        : step == Step::Archive ? m_archiveUrl : m_checksumUrl;
+    const bool assetHost = host == "release-assets.githubusercontent.com"
+        || host == "objects.githubusercontent.com";
+    const bool taggedManifest = step == Step::Metadata && host == "github.com"
+        && url.path().startsWith("/Caetanoag/quickmusic/releases/download/v")
+        && url.path().endsWith("/update.json")
+        && !url.hasQuery();
     if (!secureUrl(url) || redirects > 4
-        || (step == Step::Metadata ? url != LatestRelease
-            : url != expected && host != "release-assets.githubusercontent.com"
-              && host != "objects.githubusercontent.com")) {
+        || (redirects == 0 ? url != expected
+            : url != expected && !assetHost && !taggedManifest)) {
         fail(tr("O GitHub retornou um endereço de download inválido."));
         return;
     }
@@ -161,7 +166,8 @@ void UpdateController::finished(const QUrl &url, int redirects)
         return;
     }
 
-    if (m_step == Step::Metadata && (code == 429 || code == 403)) {
+    if (m_step == Step::Metadata && (code == 429 || (code == 403
+        && (reply->rawHeader("X-RateLimit-Remaining") == "0" || reply->hasRawHeader("Retry-After"))))) {
         m_message = tr("O GitHub limitou as consultas. Tente novamente mais tarde.");
         setState("rate-limited");
         return;
@@ -193,38 +199,29 @@ void UpdateController::finished(const QUrl &url, int redirects)
 
 void UpdateController::parseRelease()
 {
-    const auto release = QJsonDocument::fromJson(m_metadata).object();
+    const auto manifest = QJsonDocument::fromJson(m_metadata).object();
     m_metadata.clear();
-    const auto tag = release.value("tag_name").toString();
-    if (!tag.startsWith('v') || !isStableUpdateVersion(tag.mid(1))
-        || release.value("draft").toBool() || release.value("prerelease").toBool()) {
-        fail(tr("O GitHub não retornou uma versão estável válida."));
+    const auto version = manifest.value("version").toString();
+    if (manifest.value("schema").toInt() != 1 || !isStableUpdateVersion(version)) {
+        fail(tr("O GitHub não retornou um manifesto de atualização válido."));
         return;
     }
-    m_candidate = tag.mid(1);
+    m_candidate = version;
+    const auto tag = "v" + version;
     m_releaseUrl = QUrl(ReleaseRoot + "tag/" + tag);
     if (!isNewerUpdateVersion(m_candidate, current())) {
         setState("current");
         return;
     }
-    const auto filename = "quickmusic-" + m_candidate + "-linux-x86_64.tar.gz";
-    const auto assets = release.value("assets").toArray();
-    for (const auto &entry : assets) {
-        const auto asset = entry.toObject();
-        const auto name = asset.value("name").toString();
-        if (name != filename && name != filename + ".sha256")
-            continue;
-        const auto url = QUrl(ReleaseRoot + "download/" + tag + "/" + name);
-        const auto size = asset.value("size").toInteger();
-        if (asset.value("browser_download_url").toString() != url.toString()
-            || asset.value("state").toString() != "uploaded" || size <= 0)
-            continue;
-        if (name == filename && size <= MaxUpdateArchiveSize) {
-            m_archiveUrl = url;
-            m_archiveSize = size;
-        } else if (name.endsWith(".sha256") && size <= 512) {
-            m_checksumUrl = url;
-        }
+    const auto filename = "quickmusic-" + version + "-linux-x86_64.tar.gz";
+    const auto size = manifest.value("archive_size").toInteger();
+    const auto checksumSize = manifest.value("checksum_size").toInteger();
+    if (manifest.value("platform").toString() == "linux-x86_64"
+        && size > 0 && size <= MaxUpdateArchiveSize
+        && checksumSize > 0 && checksumSize <= 512) {
+        m_archiveUrl = QUrl(ReleaseRoot + "download/" + tag + "/" + filename);
+        m_checksumUrl = QUrl(ReleaseRoot + "download/" + tag + "/" + filename + ".sha256");
+        m_archiveSize = size;
     }
     setState(m_eligible && QSysInfo::currentCpuArchitecture() == "x86_64"
              && !m_checksumUrl.isEmpty() && !m_archiveUrl.isEmpty() ? "available" : "incompatible");
