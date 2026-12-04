@@ -24,11 +24,11 @@ fail() {
 }
 
 validate_files() {
-    for executable in "$2/quickmusic" "$2/quickmusic-runtime/muse-backend"; do
+    for executable in "$2/paraelio" "$2/paraelio-runtime/muse-backend"; do
         [ -f "$executable" ] && [ -x "$executable" ] ||
             fail "$1: missing or non-executable file: $executable"
     done
-    license=$2/quickmusic-runtime/LICENSE
+    license=$2/paraelio-runtime/LICENSE
     [ -f "$license" ] && [ -r "$license" ] && [ -s "$license" ] ||
         fail "$1: missing, unreadable or empty license: $license"
 }
@@ -100,35 +100,35 @@ if [ "$check" = false ]; then
         esac
     done < "$cache" || fail "reading the build cache: $cache"
 
-    [ "$project" = QuickMusic ] && [ -n "$backend" ] && [ "$bindir" = bin ] ||
-        fail "validating $cache: expected a QuickMusic build with MUSE_BACKEND_DIR set and CMAKE_INSTALL_BINDIR=bin"
+    [ "$project" = Paraelio ] && [ -n "$backend" ] && [ "$bindir" = bin ] ||
+        fail "validating $cache: expected a Paraelio build with MUSE_BACKEND_DIR set and CMAKE_INSTALL_BINDIR=bin"
 
     temporary_dir=${TMPDIR:-/tmp}
     case "$temporary_dir" in
         /*) ;;
         *) temporary_dir=$PWD/$temporary_dir ;;
     esac
-    stage=$(mktemp -d -- "$temporary_dir/quickmusic-install.XXXXXXXX") ||
+    stage=$(mktemp -d -- "$temporary_dir/paraelio-install.XXXXXXXX") ||
         fail 'creating the temporary install prefix'
     trap 'rm -rf -- "$stage"' 0
     trap 'exit 1' HUP INT TERM
     env -u DESTDIR cmake --install "$build_dir" --prefix "$stage" ||
-        fail "staging the QuickMusic build: $build_dir"
+        fail "staging the Paraelio build: $build_dir"
     validate_files 'validating staged files' "$stage/bin"
 
-    copy_file 755 "$stage/bin/quickmusic-runtime/muse-backend" "$destination/quickmusic-runtime/muse-backend"
-    copy_file 644 "$stage/bin/quickmusic-runtime/LICENSE" "$destination/quickmusic-runtime/LICENSE"
-    copy_file 755 "$stage/bin/quickmusic" "$destination/quickmusic"
+    copy_file 755 "$stage/bin/paraelio-runtime/muse-backend" "$destination/paraelio-runtime/muse-backend"
+    copy_file 644 "$stage/bin/paraelio-runtime/LICENSE" "$destination/paraelio-runtime/LICENSE"
+    copy_file 755 "$stage/bin/paraelio" "$destination/paraelio"
 fi
 
 validate_files 'validating installed files' "$destination"
-QT_QPA_PLATFORM=offscreen "$destination/quickmusic" --version ||
-    fail "running $destination/quickmusic --version"
-"$destination/quickmusic-runtime/muse-backend" --version ||
-    fail "running $destination/quickmusic-runtime/muse-backend --version"
+QT_QPA_PLATFORM=offscreen "$destination/paraelio" --version ||
+    fail "running $destination/paraelio --version"
+"$destination/paraelio-runtime/muse-backend" --version ||
+    fail "running $destination/paraelio-runtime/muse-backend --version"
 
 if [ "$check" = true ]; then
-    printf 'Verified QuickMusic at %s/quickmusic\n' "$destination"
+    printf 'Verified Paraelio at %s/paraelio\n' "$destination"
 else
-    printf 'Installed QuickMusic at %s/quickmusic\n' "$destination"
+    printf 'Installed Paraelio at %s/paraelio\n' "$destination"
 fi

@@ -17,27 +17,27 @@
 
 namespace {
 const QMap<QString, QString> BundleFiles{
-    {"bin/quickmusic", "bin/quickmusic"},
-    {"bin/quickmusic-updater", "bin/quickmusic-updater"},
-    {"bin/quickmusic-runtime/muse-backend", "bin/quickmusic-runtime/muse-backend"},
-    {"bin/quickmusic-runtime/LICENSE", "bin/quickmusic-runtime/LICENSE"},
-    {"share/licenses/quickmusic/LICENSE", "LICENSE"},
-    {"share/licenses/quickmusic/ARTWORK.md", "ARTWORK.md"},
-    {"share/quickmusic/quickmusic.desktop", "quickmusic.desktop"},
-    {"share/quickmusic/quickmusic.png", "quickmusic.png"},
+    {"bin/paraelio", "bin/paraelio"},
+    {"bin/paraelio-updater", "bin/paraelio-updater"},
+    {"bin/paraelio-runtime/muse-backend", "bin/paraelio-runtime/muse-backend"},
+    {"bin/paraelio-runtime/LICENSE", "bin/paraelio-runtime/LICENSE"},
+    {"share/licenses/paraelio/LICENSE", "LICENSE"},
+    {"share/licenses/paraelio/ARTWORK.md", "ARTWORK.md"},
+    {"share/paraelio/paraelio.desktop", "paraelio.desktop"},
+    {"share/paraelio/paraelio.png", "paraelio.png"},
     {"install.sh", "install.sh"},
     {"build-info.json", "build-info.json"}
 };
 
 const QSet<QString> BundleDirectories{
-    "", "bin", "bin/quickmusic-runtime", "share", "share/licenses",
-    "share/licenses/quickmusic", "share/quickmusic"
+    "", "bin", "bin/paraelio-runtime", "share", "share/licenses",
+    "share/licenses/paraelio", "share/paraelio"
 };
 
 bool executable(const QString &path)
 {
-    return path == "install.sh" || path == "bin/quickmusic" || path == "bin/quickmusic-updater"
-        || path == "bin/quickmusic-runtime/muse-backend";
+    return path == "install.sh" || path == "bin/paraelio" || path == "bin/paraelio-updater"
+        || path == "bin/paraelio-runtime/muse-backend";
 }
 
 bool validBuildInfo(const QString &path, const QString &version)
@@ -46,7 +46,7 @@ bool validBuildInfo(const QString &path, const QString &version)
     if (!file.open(QIODevice::ReadOnly) || file.size() > 4096)
         return false;
     const auto data = QJsonDocument::fromJson(file.readAll()).object();
-    const auto frontend = data.value("quickmusic").toObject();
+    const auto frontend = data.value("paraelio").toObject();
     const auto backend = data.value("muse_backend").toObject();
     static const QRegularExpression sha("^[0-9a-f]{40}$");
     return frontend.value("version").toString() == version
@@ -74,9 +74,9 @@ QString extract(QFile &input, const QString &destination)
             return "The release archive contains a link.";
         const QString name = QString::fromUtf8(archive_entry_pathname(entry));
         const auto type = archive_entry_filetype(entry);
-        if (!name.startsWith("quickmusic-linux/"))
+        if (!name.startsWith("paraelio-linux/"))
             return "The release archive contains an unexpected path.";
-        auto relative = name.mid(QString("quickmusic-linux/").size());
+        auto relative = name.mid(QString("paraelio-linux/").size());
         if (type == AE_IFDIR) {
             if (relative.endsWith('/'))
                 relative.chop(1);
@@ -136,7 +136,7 @@ QString prepareUpdatePackage(const QString &archivePath, const QString &checksum
     QFile checksum(checksumPath);
     if (!checksum.open(QIODevice::ReadOnly) || checksum.size() > 512)
         return "Cannot read the release checksum.";
-    const auto filename = "quickmusic-" + version + "-linux-x86_64.tar.gz";
+    const auto filename = "paraelio-" + version + "-linux-x86_64.tar.gz";
     const QRegularExpression format("\\A([0-9a-fA-F]{64}) [ *]"
                                     + QRegularExpression::escape(filename) + "\\n?\\z");
     const auto match = format.match(QString::fromUtf8(checksum.readAll()));

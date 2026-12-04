@@ -20,7 +20,7 @@ def wait_for(check, failure, process=None):
         if result:
             return result
         if process is not None and process.poll() is not None:
-            raise RuntimeError(f"QuickMusic exited with status {process.returncode}. {failure}")
+            raise RuntimeError(f"Paraelio exited with status {process.returncode}. {failure}")
         time.sleep(0.1)
     raise RuntimeError(failure)
 
@@ -49,7 +49,7 @@ def window_id(pid):
 
 
 def smoke(app_path):
-    with tempfile.TemporaryDirectory(prefix="quickmusic-smoke-") as directory:
+    with tempfile.TemporaryDirectory(prefix="paraelio-smoke-") as directory:
         root = Path(directory)
         runtime = root / "runtime"
         runtime.mkdir(mode=0o700)
@@ -82,14 +82,14 @@ def smoke(app_path):
             if reply.get("ok") is not True or "is_playing" not in reply.get("data", {}):
                 raise RuntimeError("The bundled backend returned an invalid playback status.")
             backend_pid = int(pid_file.read_text())
-            window = wait_for(lambda: window_id(app.pid), "QuickMusic did not open a window.")
+            window = wait_for(lambda: window_id(app.pid), "Paraelio did not open a window.")
 
             first_instance = request(socket_path, "events")["data"]["instance"]
             # The backend service is either the managed process or its bootloader's child.
             process_group = os.getpgid(backend_pid)
             bootloader_status = Path(f"/proc/{process_group}/status").read_text().splitlines()
             if f"PPid:\t{app.pid}" not in bootloader_status:
-                raise RuntimeError("The backend is outside the process group started by QuickMusic.")
+                raise RuntimeError("The backend is outside the process group started by Paraelio.")
             os.kill(backend_pid, signal.SIGKILL)
 
             def restarted_instance():
@@ -107,7 +107,7 @@ def smoke(app_path):
 
             subprocess.run(["wmctrl", "-ic", window], check=True, timeout=3)
             if app.wait(timeout=15) != 0:
-                raise RuntimeError("QuickMusic exited unsuccessfully.")
+                raise RuntimeError("Paraelio exited unsuccessfully.")
             wait_for(
                 lambda: not pid_file.exists() and not socket_path.exists()
                 and not Path(f"/proc/{backend_pid}").exists(),
@@ -122,7 +122,7 @@ def smoke(app_path):
                     except subprocess.TimeoutExpired:
                         process.kill()
                         process.wait(timeout=5)
-    print("QuickMusic launched the bundled backend, recovered it after a crash, and shut it down.")
+    print("Paraelio launched the bundled backend, recovered it after a crash, and shut it down.")
 
 
 if __name__ == "__main__":

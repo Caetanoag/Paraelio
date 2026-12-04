@@ -101,12 +101,12 @@ For a locally built package, follow [Package for Linux](REFERENCE.md#package-for
 The packaged updater test expects the path to the extracted updater:
 
 ```sh
-QUICKMUSIC_TEST_UPDATER="$PWD/build/quickmusic-linux/bin/quickmusic-updater" \
+PARAELIO_TEST_UPDATER="$PWD/build/paraelio-linux/bin/paraelio-updater" \
   python3 -m unittest discover -s tests -p test_update_installer.py -v
 ```
 
 Adjust the path to your extracted package. The release workflow also runs
-the packaged backend integration tests and the QuickMusic startup smoke
+the packaged backend integration tests and the Paraelio startup smoke
 test under Xvfb and D-Bus.
 
 ## Release checklist

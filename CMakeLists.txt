@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(QuickMusic VERSION 1.5.1 LANGUAGES CXX)
+project(Paraelio VERSION 1.5.1 LANGUAGES CXX)
 
 set(MUSE_BACKEND_DIR "" CACHE PATH "muse-backend checkout with a built dist/muse-backend")
 
@@ -10,28 +10,28 @@ if(Qt6_VERSION VERSION_GREATER_EQUAL 6.8)
 endif()
 
 find_package(LibArchive REQUIRED)
-add_library(quickmusic_update_files STATIC src/UpdateInstall.cpp src/UpdatePackage.cpp)
-target_compile_features(quickmusic_update_files PUBLIC cxx_std_17)
-target_link_libraries(quickmusic_update_files PUBLIC Qt6::Core PRIVATE LibArchive::LibArchive)
+add_library(paraelio_update_files STATIC src/UpdateInstall.cpp src/UpdatePackage.cpp)
+target_compile_features(paraelio_update_files PUBLIC cxx_std_17)
+target_link_libraries(paraelio_update_files PUBLIC Qt6::Core PRIVATE LibArchive::LibArchive)
 
-qt_add_executable(quickmusic-updater src/UpdateHelper.cpp)
-target_link_libraries(quickmusic-updater PRIVATE quickmusic_update_files)
+qt_add_executable(paraelio-updater src/UpdateHelper.cpp)
+target_link_libraries(paraelio-updater PRIVATE paraelio_update_files)
 
-qt_add_executable(quickmusic
+qt_add_executable(paraelio
     src/main.cpp
     src/SocketClient.cpp
     src/SocketClient.h
     src/Artwork.cpp
     src/Artwork.h
 )
-target_compile_features(quickmusic PRIVATE cxx_std_17)
-target_include_directories(quickmusic PRIVATE src)
-target_link_libraries(quickmusic PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Network quickmusic_update_files)
-target_compile_definitions(quickmusic PRIVATE QUICKMUSIC_VERSION="${PROJECT_VERSION}")
+target_compile_features(paraelio PRIVATE cxx_std_17)
+target_include_directories(paraelio PRIVATE src)
+target_link_libraries(paraelio PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Network paraelio_update_files)
+target_compile_definitions(paraelio PRIVATE PARAELIO_VERSION="${PROJECT_VERSION}")
 
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
-qt_add_qml_module(quickmusic
-    URI QuickMusic
+qt_add_qml_module(paraelio
+    URI Paraelio
     SOURCES
         src/PlayerController.cpp src/PlayerController.h
         src/LyricsController.cpp src/LyricsController.h
@@ -65,8 +65,8 @@ qt_add_qml_module(quickmusic
 )
 
 include(GNUInstallDirs)
-install(TARGETS quickmusic RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(FILES LICENSE ARTWORK.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/quickmusic)
+install(TARGETS paraelio RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES LICENSE ARTWORK.md DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/paraelio)
 
 if(NOT MUSE_BACKEND_DIR STREQUAL "")
     set(backend_executable "${MUSE_BACKEND_DIR}/dist/muse-backend")
@@ -80,27 +80,27 @@ if(NOT MUSE_BACKEND_DIR STREQUAL "")
         message(FATAL_ERROR "MUSE_BACKEND_DIR must contain the backend license at ${backend_license}")
     endif()
 
-    set(backend_runtime_dir quickmusic-runtime)
-    set(backend_build_dir "$<TARGET_FILE_DIR:quickmusic>/${backend_runtime_dir}")
-    target_compile_definitions(quickmusic PRIVATE QUICKMUSIC_BACKEND_PATH="${backend_runtime_dir}/muse-backend")
-    add_custom_target(quickmusic_runtime
+    set(backend_runtime_dir paraelio-runtime)
+    set(backend_build_dir "$<TARGET_FILE_DIR:paraelio>/${backend_runtime_dir}")
+    target_compile_definitions(paraelio PRIVATE PARAELIO_BACKEND_PATH="${backend_runtime_dir}/muse-backend")
+    add_custom_target(paraelio_runtime
         COMMAND ${CMAKE_COMMAND} -E make_directory "${backend_build_dir}"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${backend_executable}" "${backend_license}" "${backend_build_dir}"
         VERBATIM
     )
-    add_dependencies(quickmusic quickmusic_runtime)
+    add_dependencies(paraelio paraelio_runtime)
 
     install(PROGRAMS "${backend_build_dir}/muse-backend" DESTINATION "${CMAKE_INSTALL_BINDIR}/${backend_runtime_dir}")
     install(FILES "${backend_build_dir}/LICENSE" DESTINATION "${CMAKE_INSTALL_BINDIR}/${backend_runtime_dir}")
     if(CMAKE_INSTALL_BINDIR STREQUAL "bin")
-        install(TARGETS quickmusic-updater RUNTIME DESTINATION bin)
+        install(TARGETS paraelio-updater RUNTIME DESTINATION bin)
         install(PROGRAMS scripts/install-desktop.sh DESTINATION . RENAME install.sh)
-        install(FILES assets/quickmusic.desktop assets/quickmusic.png DESTINATION share/quickmusic)
+        install(FILES assets/paraelio.desktop assets/paraelio.png DESTINATION share/paraelio)
     endif()
 endif()
 
-option(BUILD_TESTING "Build the QuickMusic tests" OFF)
+option(BUILD_TESTING "Build the Paraelio tests" OFF)
 if(BUILD_TESTING)
     enable_testing()
     find_package(Qt6 6.7 REQUIRED COMPONENTS Test)
@@ -242,7 +242,7 @@ if(BUILD_TESTING)
         QML_FILES qml/UpdateDialog.qml qml/ActionButton.qml qml/Glyph.qml qml/Theme.qml tests/UpdateDialogWindow.qml
     )
     target_include_directories(update_test PRIVATE src)
-    target_link_libraries(update_test PRIVATE quickmusic_update_files Qt6::Network Qt6::Quick Qt6::QuickControls2 Qt6::Test)
+    target_link_libraries(update_test PRIVATE paraelio_update_files Qt6::Network Qt6::Quick Qt6::QuickControls2 Qt6::Test)
     add_test(NAME updaters COMMAND update_test)
     set_tests_properties(updaters PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 

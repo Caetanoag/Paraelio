@@ -22,26 +22,26 @@ case ${XDG_DATA_HOME-} in
     *) data_dir=${HOME:?HOME is required}/.local/share ;;
 esac
 
-install_dir=$data_dir/quickmusic-installation
-desktop_entry=$data_dir/applications/quickmusic.desktop
+install_dir=$data_dir/paraelio-installation
+desktop_entry=$data_dir/applications/paraelio.desktop
 icon_theme=$data_dir/icons/hicolor
-icon=$icon_theme/scalable/apps/quickmusic.png
+icon=$icon_theme/scalable/apps/paraelio.png
 
 remove_files() {
-    if [ "$(readlink -- "$desktop_entry")" = "$install_dir/quickmusic.desktop" ]; then
+    if [ "$(readlink -- "$desktop_entry")" = "$install_dir/paraelio.desktop" ]; then
         rm -- "$desktop_entry"
     fi
-    if [ "$(readlink -- "$icon")" = "$install_dir/quickmusic.png" ]; then
+    if [ "$(readlink -- "$icon")" = "$install_dir/paraelio.png" ]; then
         rm -- "$icon"
         touch -- "$icon_theme"
     fi
-    rm -f -- "$install_dir/bin/quickmusic" \
-        "$install_dir/bin/quickmusic-runtime/muse-backend" \
-        "$install_dir/bin/quickmusic-runtime/LICENSE" \
+    rm -f -- "$install_dir/bin/paraelio" \
+        "$install_dir/bin/paraelio-runtime/muse-backend" \
+        "$install_dir/bin/paraelio-runtime/LICENSE" \
         "$install_dir/LICENSE" "$install_dir/ARTWORK.md" \
-        "$install_dir/quickmusic.desktop" "$install_dir/quickmusic.png"
-    rm -f -- "$install_dir/build-info.json" "$install_dir/bin/quickmusic-updater"
-    for dir in "$install_dir/bin/quickmusic-runtime" "$install_dir/bin"; do
+        "$install_dir/paraelio.desktop" "$install_dir/paraelio.png"
+    rm -f -- "$install_dir/build-info.json" "$install_dir/bin/paraelio-updater"
+    for dir in "$install_dir/bin/paraelio-runtime" "$install_dir/bin"; do
         if [ -d "$dir" ]; then
             rmdir --ignore-fail-on-non-empty -- "$dir"
         fi
@@ -52,58 +52,58 @@ remove_files() {
 
 if [ "${1-}" = --uninstall ]; then
     if [ ! -e "$install_dir" ] && [ ! -L "$install_dir" ]; then
-        printf 'QuickMusic is already uninstalled.\n'
+        printf 'Paraelio is already uninstalled.\n'
         exit 0
     fi
     [ -f "$install_dir/install.sh" ] && [ ! -L "$install_dir" ] && [ ! -L "$install_dir/install.sh" ] \
-        && [ ! -L "$install_dir/bin" ] && [ ! -L "$install_dir/bin/quickmusic-runtime" ] \
+        && [ ! -L "$install_dir/bin" ] && [ ! -L "$install_dir/bin/paraelio-runtime" ] \
         || fail "cannot identify an installation at $install_dir"
     [ ! -L "$install_dir.lock" ] || fail 'invalid installation lock'
     exec 9>> "$install_dir.lock"
-    flock -n 9 || fail 'close QuickMusic and any active update before uninstalling'
+    flock -n 9 || fail 'close Paraelio and any active update before uninstalling'
     remove_files
-    printf 'Uninstalled QuickMusic.\n'
+    printf 'Uninstalled Paraelio.\n'
     exit 0
 fi
 
 archive_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-runtime=$archive_dir/bin/quickmusic-runtime
-license_dir=$archive_dir/share/licenses/quickmusic
-[ -x "$archive_dir/bin/quickmusic" ] && [ -x "$runtime/muse-backend" ] \
+runtime=$archive_dir/bin/paraelio-runtime
+license_dir=$archive_dir/share/licenses/paraelio
+[ -x "$archive_dir/bin/paraelio" ] && [ -x "$runtime/muse-backend" ] \
     && [ -s "$license_dir/LICENSE" ] && [ -s "$license_dir/ARTWORK.md" ] \
     && [ -s "$runtime/LICENSE" ] \
-    || fail 'extract the complete QuickMusic archive before installing'
+    || fail 'extract the complete Paraelio archive before installing'
 
 if [ "${1-}" = --update ]; then
-    [ -x "$archive_dir/bin/quickmusic-updater" ] && [ -f "$archive_dir/build-info.json" ] \
+    [ -x "$archive_dir/bin/paraelio-updater" ] && [ -f "$archive_dir/build-info.json" ] \
         || fail 'use a complete, verified release archive'
-    version=$(QT_QPA_PLATFORM=offscreen "$archive_dir/bin/quickmusic" --version)
+    version=$(QT_QPA_PLATFORM=offscreen "$archive_dir/bin/paraelio" --version)
     case $version in
-        'QuickMusic '*) version=${version#QuickMusic } ;;
+        'Paraelio '*) version=${version#Paraelio } ;;
         *) fail 'the release archive has an invalid version' ;;
     esac
-    exec "$archive_dir/bin/quickmusic-updater" migrate "$archive_dir" "$version"
+    exec "$archive_dir/bin/paraelio-updater" migrate "$archive_dir" "$version"
 fi
 
 mkdir -p -- "$data_dir"
-mkdir -- "$install_dir" || fail 'installation directory is occupied; uninstall QuickMusic first if installed'
+mkdir -- "$install_dir" || fail 'installation directory is occupied; uninstall Paraelio first if installed'
 trap 'remove_files' 0
 trap 'exit 1' HUP INT TERM
-install -D -m 755 -- "$archive_dir/bin/quickmusic" "$install_dir/bin/quickmusic"
-install -D -m 755 -- "$runtime/muse-backend" "$install_dir/bin/quickmusic-runtime/muse-backend"
-install -m 644 -- "$runtime/LICENSE" "$install_dir/bin/quickmusic-runtime/LICENSE"
+install -D -m 755 -- "$archive_dir/bin/paraelio" "$install_dir/bin/paraelio"
+install -D -m 755 -- "$runtime/muse-backend" "$install_dir/bin/paraelio-runtime/muse-backend"
+install -m 644 -- "$runtime/LICENSE" "$install_dir/bin/paraelio-runtime/LICENSE"
 install -m 644 -- "$license_dir/LICENSE" "$license_dir/ARTWORK.md" "$install_dir/"
-install -m 644 -- "$archive_dir/share/quickmusic/quickmusic.desktop" "$install_dir/quickmusic.desktop"
-install -m 644 -- "$archive_dir/share/quickmusic/quickmusic.png" "$install_dir/quickmusic.png"
+install -m 644 -- "$archive_dir/share/paraelio/paraelio.desktop" "$install_dir/paraelio.desktop"
+install -m 644 -- "$archive_dir/share/paraelio/paraelio.png" "$install_dir/paraelio.png"
 
 mkdir -p -- "${desktop_entry%/*}" "${icon%/*}"
-ln -sT -- "$install_dir/quickmusic.png" "$icon"
+ln -sT -- "$install_dir/paraelio.png" "$icon"
 touch -- "$icon_theme"
-ln -sT -- "$install_dir/quickmusic.desktop" "$desktop_entry"
+ln -sT -- "$install_dir/paraelio.desktop" "$desktop_entry"
 install -m 755 -- "$archive_dir/install.sh" "$install_dir/install.sh"
-if [ -x "$archive_dir/bin/quickmusic-updater" ] && [ -f "$archive_dir/build-info.json" ]; then
-    install -m 755 -- "$archive_dir/bin/quickmusic-updater" "$install_dir/bin/quickmusic-updater"
+if [ -x "$archive_dir/bin/paraelio-updater" ] && [ -f "$archive_dir/build-info.json" ]; then
+    install -m 755 -- "$archive_dir/bin/paraelio-updater" "$install_dir/bin/paraelio-updater"
     install -m 644 -- "$archive_dir/build-info.json" "$install_dir/build-info.json"
 fi
 trap - 0 HUP INT TERM
-printf 'Installed QuickMusic in the application menu.\n'
+printf 'Installed Paraelio in the application menu.\n'

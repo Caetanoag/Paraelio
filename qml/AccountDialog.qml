@@ -102,7 +102,7 @@ Dialog {
 
             Label {
                 Layout.fillWidth: true
-                text: qsTr("Escolha seu navegador, abra o YouTube Music e faça login. Depois volte ao QuickMusic para buscar suas contas.")
+                text: qsTr("Escolha seu navegador, abra o YouTube Music e faça login. Depois volte ao Paraelio para buscar suas contas.")
                 color: Theme.color("muted", "#bfc8dc")
                 wrapMode: Text.WordWrap
             }
@@ -217,7 +217,7 @@ Dialog {
         Label {
             Layout.fillWidth: true
             visible: dialog.confirmingLogout
-            text: qsTr("Desconectar esta conta do QuickMusic? O login no navegador será mantido.")
+            text: qsTr("Desconectar esta conta do Paraelio? O login no navegador será mantido.")
             color: Theme.color("muted", "#bfc8dc")
             wrapMode: Text.WordWrap
         }

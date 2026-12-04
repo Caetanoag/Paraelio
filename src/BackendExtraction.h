@@ -13,10 +13,10 @@ inline constexpr int BackendExtractionError = 2;
 inline bool setBackendExtractionEnvironment(QProcessEnvironment &environment)
 {
     const auto cache = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation);
-    if (cache.isEmpty() || !QDir::isAbsolutePath(cache) || !QDir().mkpath(cache + "/quickmusic"))
+    if (cache.isEmpty() || !QDir::isAbsolutePath(cache) || !QDir().mkpath(cache + "/paraelio"))
         return false;
 
-    const auto path = cache + "/quickmusic/backend-tmp";
+    const auto path = cache + "/paraelio/backend-tmp";
     const auto nativePath = QFile::encodeName(path);
     if (::mkdir(nativePath.constData(), 0700) != 0 && errno != EEXIST)
         return false;

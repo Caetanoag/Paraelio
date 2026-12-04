@@ -290,7 +290,7 @@ void AccountController::setSupportedBrowsers(const QStringList &ids)
     const auto defaultId = m_catalog.defaultId();
     m_browserHint = !m_catalog.defaultDesktopId().isEmpty()
             && (defaultId.isEmpty() || !m_supported.contains(defaultId))
-        ? tr("O navegador padrão do sistema não é suportado pelo QuickMusic. Escolha um navegador compatível.")
+        ? tr("O navegador padrão do sistema não é suportado pelo Paraelio. Escolha um navegador compatível.")
         : QString();
 }
 
@@ -316,7 +316,7 @@ QString AccountController::browserName(const QString &id) const
 QString AccountController::accountsFailureMessage(const QString &code) const
 {
     if (code == QLatin1String("unsupported_browser"))
-        return tr("Este navegador não é suportado pelo backend. Atualize o QuickMusic ou escolha outro navegador.");
+        return tr("Este navegador não é suportado pelo backend. Atualize o Paraelio ou escolha outro navegador.");
     if (code == QLatin1String("extraction_failed"))
         return tr("Não foi possível ler os dados do navegador. Feche-o e tente novamente.");
     if (code == QLatin1String("configuration_error"))
@@ -327,7 +327,7 @@ QString AccountController::accountsFailureMessage(const QString &code) const
 QString AccountController::setupFailureMessage(const QString &code) const
 {
     if (code == QLatin1String("unsupported_browser"))
-        return tr("Este navegador não é suportado pelo backend. Atualize o QuickMusic ou escolha outro navegador.");
+        return tr("Este navegador não é suportado pelo backend. Atualize o Paraelio ou escolha outro navegador.");
     if (code == QLatin1String("extraction_failed"))
         return tr("Não foi possível ler os dados do navegador. Feche-o e tente novamente.");
     if (code == QLatin1String("configuration_error"))

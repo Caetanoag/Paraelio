@@ -17,7 +17,7 @@ import time
 import unittest
 
 
-HELPER = os.environ.get("QUICKMUSIC_TEST_UPDATER")
+HELPER = os.environ.get("PARAELIO_TEST_UPDATER")
 SOURCE = Path(__file__).resolve().parents[1]
 
 
@@ -34,34 +34,34 @@ class UpdateInstallerTest(unittest.TestCase):
             "XDG_DATA_HOME": str(self.data),
             "XDG_CONFIG_HOME": str(self.root / "config"),
             "XDG_CACHE_HOME": str(self.root / "cache"),
-            "QUICKMUSIC_TEST_RESTART": str(self.root / "restarted"),
+            "PARAELIO_TEST_RESTART": str(self.root / "restarted"),
         }
-        self.installation = self.data / "quickmusic-installation"
+        self.installation = self.data / "paraelio-installation"
         self.install_legacy()
 
     def bundle(self, root, version, *, fail_after_switch=False):
-        self.write(root / "bin/quickmusic", (
+        self.write(root / "bin/paraelio", (
             '#!/bin/sh\n'
             'case "${1-}" in\n'
             f'--version | --update-probe) '
-            + ('case "$0" in */quickmusic-installation/*) [ "$1" != --update-probe ] || exit 1;; esac; '
+            + ('case "$0" in */paraelio-installation/*) [ "$1" != --update-probe ] || exit 1;; esac; '
                if fail_after_switch else '')
-            + f'printf "QuickMusic {version}\\n";;\n'
-            '--update-result) printf "%s" "$2" > "$QUICKMUSIC_TEST_RESTART";;\n'
+            + f'printf "Paraelio {version}\\n";;\n'
+            '--update-result) printf "%s" "$2" > "$PARAELIO_TEST_RESTART";;\n'
             'esac\n'
         ), 0o755)
-        self.write(root / "bin/quickmusic-runtime/muse-backend",
+        self.write(root / "bin/paraelio-runtime/muse-backend",
                    '#!/bin/sh\nprintf "muse-backend, version 2.1.0\\n"\n', 0o755)
-        self.write(root / "bin/quickmusic-runtime/LICENSE", "backend license\n")
-        updater = root / "bin/quickmusic-updater"
+        self.write(root / "bin/paraelio-runtime/LICENSE", "backend license\n")
+        updater = root / "bin/paraelio-updater"
         shutil.copy2(HELPER, updater)
-        self.write(root / "share/licenses/quickmusic/LICENSE", "license\n")
-        self.write(root / "share/licenses/quickmusic/ARTWORK.md", "credits\n")
-        self.write(root / "share/quickmusic/quickmusic.desktop", "[Desktop Entry]\n")
-        self.write(root / "share/quickmusic/quickmusic.png", "icon\n")
+        self.write(root / "share/licenses/paraelio/LICENSE", "license\n")
+        self.write(root / "share/licenses/paraelio/ARTWORK.md", "credits\n")
+        self.write(root / "share/paraelio/paraelio.desktop", "[Desktop Entry]\n")
+        self.write(root / "share/paraelio/paraelio.png", "icon\n")
         shutil.copy2(SOURCE / "scripts/install-desktop.sh", root / "install.sh")
         self.write(root / "build-info.json", json.dumps({
-            "quickmusic": {"version": version, "sha": "a" * 40},
+            "paraelio": {"version": version, "sha": "a" * 40},
             "muse_backend": {"version": "2.1.0", "sha": "b" * 40},
         }))
 
@@ -74,7 +74,7 @@ class UpdateInstallerTest(unittest.TestCase):
     def install_legacy(self):
         legacy = self.root / "legacy"
         self.bundle(legacy, "1.3.0")
-        (legacy / "bin/quickmusic-updater").unlink()
+        (legacy / "bin/paraelio-updater").unlink()
         (legacy / "build-info.json").unlink()
         self.run_command(legacy / "install.sh")
         self.write(self.root / "config/muse-backend/auth.json", "preserve\n")
@@ -84,18 +84,18 @@ class UpdateInstallerTest(unittest.TestCase):
         return subprocess.run(args, env=self.env, check=check, text=True, capture_output=True, timeout=30)
 
     def installed_version(self):
-        return self.run_command(self.installation / "bin/quickmusic", "--version").stdout.strip()
+        return self.run_command(self.installation / "bin/paraelio", "--version").stdout.strip()
 
     def prepare(self, candidate, version, *, corrupt_checksum=False, extra=None, check=True):
-        stage = Path(tempfile.mkdtemp(dir=self.data, prefix=".quickmusic-update-"))
+        stage = Path(tempfile.mkdtemp(dir=self.data, prefix=".paraelio-update-"))
         archive = stage / "download.tar.gz"
         with tarfile.open(archive, "w:gz") as package:
-            package.add(candidate, arcname="quickmusic-linux")
+            package.add(candidate, arcname="paraelio-linux")
             if extra:
                 package.add(extra[0], arcname=extra[1])
         digest = "0" * 64 if corrupt_checksum else hashlib.sha256(archive.read_bytes()).hexdigest()
         (stage / "download.sha256").write_text(
-            f"{digest}  quickmusic-{version}-linux-x86_64.tar.gz\n"
+            f"{digest}  paraelio-{version}-linux-x86_64.tar.gz\n"
         )
         return stage, self.run_command(HELPER, "prepare", stage, version, check=check)
 
@@ -120,20 +120,20 @@ class UpdateInstallerTest(unittest.TestCase):
         candidate = self.root / "new"
         self.bundle(candidate, "1.4.0")
         self.run_command(candidate / "install.sh", "--update")
-        self.assertEqual(self.installed_version(), "QuickMusic 1.4.0")
+        self.assertEqual(self.installed_version(), "Paraelio 1.4.0")
 
         next_release = self.root / "next"
         self.bundle(next_release, "1.4.1")
         stage, _ = self.prepare(next_release, "1.4.1")
         self.commit(stage, "1.4.1")
-        self.assertEqual(self.installed_version(), "QuickMusic 1.4.1")
+        self.assertEqual(self.installed_version(), "Paraelio 1.4.1")
         self.assertEqual((self.root / "restarted").read_text(), "success")
         self.assertEqual((self.root / "config/muse-backend/auth.json").read_text(), "preserve\n")
         self.assertEqual((self.data / "muse-backend/downloads/audio").read_text(), "offline\n")
-        self.assertEqual((self.data / "applications/quickmusic.desktop").resolve(),
-                         self.installation / "quickmusic.desktop")
-        self.assertEqual((self.data / "icons/hicolor/scalable/apps/quickmusic.png").resolve(),
-                         self.installation / "quickmusic.png")
+        self.assertEqual((self.data / "applications/paraelio.desktop").resolve(),
+                         self.installation / "paraelio.desktop")
+        self.assertEqual((self.data / "icons/hicolor/scalable/apps/paraelio.png").resolve(),
+                         self.installation / "paraelio.png")
         self.assertFalse(stage.exists())
 
     def test_update_under_symlinked_data_directory(self):
@@ -143,7 +143,7 @@ class UpdateInstallerTest(unittest.TestCase):
         linked.symlink_to(storage, target_is_directory=True)
         self.env["XDG_DATA_HOME"] = str(linked)
         self.data = linked
-        self.installation = linked / "quickmusic-installation"
+        self.installation = linked / "paraelio-installation"
 
         initial = self.root / "initial"
         self.bundle(initial, "1.4.3")
@@ -152,18 +152,18 @@ class UpdateInstallerTest(unittest.TestCase):
         migrated = self.root / "migrated"
         self.bundle(migrated, "1.4.4")
         self.run_command(migrated / "install.sh", "--update")
-        self.assertEqual(self.installed_version(), "QuickMusic 1.4.4")
+        self.assertEqual(self.installed_version(), "Paraelio 1.4.4")
 
         candidate = self.root / "new"
         self.bundle(candidate, "1.4.5")
         stage, _ = self.prepare(candidate, "1.4.5")
         self.commit(stage, "1.4.5")
-        self.assertEqual(self.installed_version(), "QuickMusic 1.4.5")
+        self.assertEqual(self.installed_version(), "Paraelio 1.4.5")
         self.assertEqual((self.root / "restarted").read_text(), "success")
-        self.assertEqual((self.data / "applications/quickmusic.desktop").resolve(),
-                         self.installation.resolve() / "quickmusic.desktop")
-        self.assertEqual((self.data / "icons/hicolor/scalable/apps/quickmusic.png").resolve(),
-                         self.installation.resolve() / "quickmusic.png")
+        self.assertEqual((self.data / "applications/paraelio.desktop").resolve(),
+                         self.installation.resolve() / "paraelio.desktop")
+        self.assertEqual((self.data / "icons/hicolor/scalable/apps/paraelio.png").resolve(),
+                         self.installation.resolve() / "paraelio.png")
         self.assertFalse(stage.exists())
 
     def test_detects_running_bundle_under_symlinked_parent(self):
@@ -173,7 +173,7 @@ class UpdateInstallerTest(unittest.TestCase):
         linked.symlink_to(storage, target_is_directory=True)
         self.env["XDG_DATA_HOME"] = str(linked)
         self.data = linked
-        self.installation = linked / "quickmusic-installation"
+        self.installation = linked / "paraelio-installation"
 
         initial = self.root / "initial"
         self.bundle(initial, "1.4.3")
@@ -185,10 +185,10 @@ class UpdateInstallerTest(unittest.TestCase):
 
         sleep = shutil.which("sleep")
         self.assertTrue(sleep)
-        shutil.copy2(sleep, self.installation / "bin/quickmusic")
-        process = subprocess.Popen([str(self.installation / "bin/quickmusic"), "30"])
+        shutil.copy2(sleep, self.installation / "bin/paraelio")
+        process = subprocess.Popen([str(self.installation / "bin/paraelio"), "30"])
         try:
-            expected = (self.installation / "bin/quickmusic").resolve()
+            expected = (self.installation / "bin/paraelio").resolve()
             deadline = time.monotonic() + 3
             while time.monotonic() < deadline:
                 try:
@@ -202,7 +202,7 @@ class UpdateInstallerTest(unittest.TestCase):
 
             result = self.commit(stage, "1.4.4", check=False)
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("Close all QuickMusic windows", result.stderr)
+            self.assertIn("Close all Paraelio windows", result.stderr)
         finally:
             process.kill()
             process.wait(timeout=3)
@@ -224,7 +224,7 @@ class UpdateInstallerTest(unittest.TestCase):
         self.bundle(candidate, "1.4.0", fail_after_switch=True)
         stage, _ = self.prepare(candidate, "1.4.0")
         self.assertNotEqual(self.commit(stage, "1.4.0", check=False).returncode, 0)
-        self.assertEqual(self.installed_version(), "QuickMusic 1.3.0")
+        self.assertEqual(self.installed_version(), "Paraelio 1.3.0")
         self.assertEqual((self.root / "restarted").read_text(), "rollback")
 
     def test_only_backend_probe_uses_private_extraction_cache(self):
@@ -232,17 +232,17 @@ class UpdateInstallerTest(unittest.TestCase):
         self.bundle(candidate, "1.4.1")
         blocked = self.root / "blocked-tmp"
         blocked.touch()
-        self.env["TMPDIR"] = self.env["QUICKMUSIC_TEST_BLOCKED_TMP"] = str(blocked)
-        cache = self.root / "cache/quickmusic/backend-tmp"
-        self.env["QUICKMUSIC_TEST_EXTRACTION_CACHE"] = str(cache)
-        app = candidate / "bin/quickmusic"
+        self.env["TMPDIR"] = self.env["PARAELIO_TEST_BLOCKED_TMP"] = str(blocked)
+        cache = self.root / "cache/paraelio/backend-tmp"
+        self.env["PARAELIO_TEST_EXTRACTION_CACHE"] = str(cache)
+        app = candidate / "bin/paraelio"
         self.write(app, app.read_text().replace(
-            "#!/bin/sh\n", '#!/bin/sh\n[ "$TMPDIR" = "$QUICKMUSIC_TEST_BLOCKED_TMP" ] || exit 1\n'
+            "#!/bin/sh\n", '#!/bin/sh\n[ "$TMPDIR" = "$PARAELIO_TEST_BLOCKED_TMP" ] || exit 1\n'
         ), 0o755)
-        self.write(candidate / "bin/quickmusic-runtime/muse-backend", (
+        self.write(candidate / "bin/paraelio-runtime/muse-backend", (
             '#!/bin/sh\n'
-            '[ "$TMPDIR" = "$QUICKMUSIC_TEST_EXTRACTION_CACHE" ] || exit 1\n'
-            '[ "$XDG_CACHE_HOME" != "${TMPDIR%/quickmusic/backend-tmp}" ] || exit 1\n'
+            '[ "$TMPDIR" = "$PARAELIO_TEST_EXTRACTION_CACHE" ] || exit 1\n'
+            '[ "$XDG_CACHE_HOME" != "${TMPDIR%/paraelio/backend-tmp}" ] || exit 1\n'
             'test -w "$TMPDIR" || exit 1\n'
             'printf "muse-backend, version 2.1.0\\n"\n'
         ), 0o755)
@@ -254,7 +254,7 @@ class UpdateInstallerTest(unittest.TestCase):
         _, result = self.prepare(candidate, "1.4.1", check=False)
         self.assertEqual(result.returncode, 2)
         self.assertIn("cache for extracting", result.stderr)
-        self.assertEqual(self.installed_version(), "QuickMusic 1.3.0")
+        self.assertEqual(self.installed_version(), "Paraelio 1.3.0")
 
     def test_rejects_checksum_paths_links_and_metadata(self):
         candidate = self.root / "new"
@@ -267,22 +267,22 @@ class UpdateInstallerTest(unittest.TestCase):
         self.assertIn("unexpected path", result.stderr)
         link = self.root / "link"
         link.symlink_to(unexpected)
-        _, result = self.prepare(candidate, "1.4.0", extra=(link, "quickmusic-linux/link"), check=False)
+        _, result = self.prepare(candidate, "1.4.0", extra=(link, "paraelio-linux/link"), check=False)
         self.assertIn("contains a link", result.stderr)
         _, result = self.prepare(candidate, "1.5.0", check=False)
         self.assertIn("build information", result.stderr)
-        self.assertEqual(self.installed_version(), "QuickMusic 1.3.0")
+        self.assertEqual(self.installed_version(), "Paraelio 1.3.0")
 
     def test_rejects_occupied_runtime_lock(self):
         candidate = self.root / "new"
         self.bundle(candidate, "1.4.0")
         stage, _ = self.prepare(candidate, "1.4.0")
-        lock = self.data / "quickmusic-installation.lock"
+        lock = self.data / "paraelio-installation.lock"
         with lock.open("w") as handle:
             fcntl.flock(handle, fcntl.LOCK_SH | fcntl.LOCK_NB)
             result = self.commit(stage, "1.4.0", check=False)
         self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(self.installed_version(), "QuickMusic 1.3.0")
+        self.assertEqual(self.installed_version(), "Paraelio 1.3.0")
 
     def test_interrupted_wait_leaves_the_previous_bundle_runnable(self):
         candidate = self.root / "new"
@@ -297,7 +297,7 @@ class UpdateInstallerTest(unittest.TestCase):
                     updater.wait(timeout=3)
             finally:
                 launcher.terminate()
-        self.assertEqual(self.installed_version(), "QuickMusic 1.3.0")
+        self.assertEqual(self.installed_version(), "Paraelio 1.3.0")
 
     def test_staging_write_failure_preserves_existing_installation(self):
         candidate = self.root / "new"
@@ -313,4 +313,4 @@ class UpdateInstallerTest(unittest.TestCase):
                                 capture_output=True, text=True, timeout=15, preexec_fn=limit_writes)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("release file", result.stderr)
-        self.assertEqual(self.installed_version(), "QuickMusic 1.3.0")
+        self.assertEqual(self.installed_version(), "Paraelio 1.3.0")
