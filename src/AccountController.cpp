@@ -15,7 +15,7 @@ struct Browser {
 
 const Browser SupportedBrowsers[] = {
     {"firefox", "Firefox", {"firefox"}},
-    {"librewolf", "LibreWolf", {"librewolf"}}
+    {"librewolf", "LibreWolf", {"librewolf"}},
     {"chrome", "Google Chrome", {"google-chrome", "google-chrome-stable"}},
     {"chromium", "Chromium", {"chromium", "chromium-browser"}},
     {"brave", "Brave", {"brave", "brave-browser"}},
