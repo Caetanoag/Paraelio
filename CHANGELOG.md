@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.5.0]
+
 ### Added
 
 - Discover installed browsers from XDG desktop entries and the system default
@@ -11,6 +13,8 @@
   hard-coded executable list.
 - Explain account lookup and setup failures with the backend's typed error
   codes, while keeping the previous behavior with older backends.
+
+## [1.4.5]
 
 ### Fixed
 
