@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Recognize managed installations reached through a symlinked parent directory
+  and resolve desktop and icon links by their destinations. Explain why
+  automatic updates are unavailable instead of showing a generic message.
 - Discover updates from a static release manifest without consuming the GitHub
   REST API quota. Preserve version, platform, size and checksum validation.
 - Retry release draft discovery when GitHub has not listed a newly created draft.

@@ -51,7 +51,9 @@ Dialog {
                 case "checking": return qsTr("Consultando o GitHub…")
                 case "current": return qsTr("O QuickMusic está atualizado.")
                 case "available": return qsTr("Uma nova versão está disponível.")
-                case "incompatible": return qsTr("Consulte o release no GitHub para atualizar esta instalação.")
+                case "incompatible": return dialog.updater.message.length > 0
+                    ? dialog.updater.message
+                    : qsTr("Consulte o release no GitHub para atualizar esta instalação.")
                 case "downloading": return qsTr("Baixando o pacote…")
                 case "preparing": return qsTr("Verificando o pacote e testando a inicialização…")
                 case "cancelling": return qsTr("Cancelando…")

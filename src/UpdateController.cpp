@@ -25,9 +25,22 @@ bool secureUrl(const QUrl &url)
 }
 }
 
-UpdateController::UpdateController(bool eligible, QNetworkAccessManager *network)
-    : m_network(network ? network : new QNetworkAccessManager(this)), m_eligible(eligible)
+UpdateController::UpdateController(UpdateEligibility eligibility, QNetworkAccessManager *network)
+    : m_network(network ? network : new QNetworkAccessManager(this)), m_eligibility(eligibility)
 {
+    switch (eligibility) {
+    case UpdateEligibility::Eligible:
+        break;
+    case UpdateEligibility::UnmanagedExecutable:
+        m_ineligibleReason = tr("O QuickMusic em execução não pertence à instalação gerenciada.");
+        break;
+    case UpdateEligibility::InvalidInstallation:
+        m_ineligibleReason = tr("A instalação gerenciada do QuickMusic não pôde ser validada.");
+        break;
+    case UpdateEligibility::MissingUpdater:
+        m_ineligibleReason = tr("O atualizador não está disponível nesta instalação.");
+        break;
+    }
     connect(&m_helper, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
         if (m_state != "preparing")
             return;
@@ -223,8 +236,24 @@ void UpdateController::parseRelease()
         m_checksumUrl = QUrl(ReleaseRoot + "download/" + tag + "/" + filename + ".sha256");
         m_archiveSize = size;
     }
-    setState(m_eligible && QSysInfo::currentCpuArchitecture() == "x86_64"
-             && !m_checksumUrl.isEmpty() && !m_archiveUrl.isEmpty() ? "available" : "incompatible");
+    if (m_eligibility != UpdateEligibility::Eligible) {
+        m_message = m_ineligibleReason.isEmpty()
+            ? tr("Esta instalação não pode ser atualizada automaticamente.")
+            : m_ineligibleReason;
+        setState("incompatible");
+        return;
+    }
+    if (QSysInfo::currentCpuArchitecture() != "x86_64") {
+        m_message = tr("Esta arquitetura não é compatível com atualizações automáticas.");
+        setState("incompatible");
+        return;
+    }
+    if (m_checksumUrl.isEmpty() || m_archiveUrl.isEmpty()) {
+        m_message = tr("O release não oferece um pacote compatível para esta plataforma.");
+        setState("incompatible");
+        return;
+    }
+    setState("available");
 }
 
 void UpdateController::download()

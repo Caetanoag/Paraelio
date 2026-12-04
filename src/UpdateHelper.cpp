@@ -101,6 +101,10 @@ bool exchange(const QString &first, const QString &second)
 
 bool bundleIsRunning(const QString &root)
 {
+    const auto quickmusic = QFileInfo(root + "/bin/quickmusic").canonicalFilePath();
+    const auto backend = QFileInfo(root + "/bin/quickmusic-runtime/muse-backend").canonicalFilePath();
+    if (quickmusic.isEmpty() || backend.isEmpty())
+        return true;
     const QDir proc("/proc");
     for (const auto &entry : proc.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
         bool numeric = false;
@@ -108,8 +112,7 @@ bool bundleIsRunning(const QString &root)
         if (!numeric || pid == getpid() || entry.ownerId() != getuid())
             continue;
         const auto executable = QFileInfo(entry.filePath() + "/exe").symLinkTarget();
-        if (executable == root + "/bin/quickmusic"
-            || executable == root + "/bin/quickmusic-runtime/muse-backend")
+        if (executable == quickmusic || executable == backend)
             return true;
     }
     return false;
@@ -117,12 +120,17 @@ bool bundleIsRunning(const QString &root)
 
 bool validWorkspace(const QString &path, const QString &root)
 {
-    const QFileInfo workspace(path);
-    return workspace.isDir() && workspace.canonicalFilePath() == path && workspace.ownerId() == getuid()
-        && workspace.absolutePath() == QFileInfo(root).absolutePath()
-        && workspace.fileName().startsWith(".quickmusic-update-")
-        && !(workspace.permissions() & (QFileDevice::ReadGroup | QFileDevice::WriteGroup
-             | QFileDevice::ExeGroup | QFileDevice::ReadOther | QFileDevice::WriteOther | QFileDevice::ExeOther));
+    const QFileInfo workspace(QDir::cleanPath(path));
+    const auto canonicalRoot = QFileInfo(root).canonicalFilePath();
+    if (canonicalRoot.isEmpty() || !workspace.isDir() || workspace.isSymLink()
+        || workspace.ownerId() != getuid()
+        || !workspace.fileName().startsWith(".quickmusic-update-")
+        || (workspace.permissions() & (QFileDevice::ReadGroup | QFileDevice::WriteGroup
+             | QFileDevice::ExeGroup | QFileDevice::ReadOther | QFileDevice::WriteOther
+             | QFileDevice::ExeOther)))
+        return false;
+    const auto canonicalParent = QFileInfo(canonicalRoot).absolutePath();
+    return workspace.canonicalFilePath() == canonicalParent + "/" + workspace.fileName();
 }
 
 bool waitForExit(qint64 parent)
@@ -141,6 +149,11 @@ int commit(const QString &workspace, const QString &version, bool restart, const
 {
     const auto root = updateInstallationRoot();
     const auto stage = workspace + "/bundle";
+    const QFileInfo stageInfo(stage);
+    const auto canonicalWorkspace = QFileInfo(workspace).canonicalFilePath();
+    const bool validStage = stageInfo.isDir() && !stageInfo.isSymLink()
+        && !canonicalWorkspace.isEmpty()
+        && stageInfo.canonicalFilePath() == canonicalWorkspace + "/bundle";
     QLockFile transaction(root + ".update");
     if (!transaction.tryLock()) {
         QDir(workspace).removeRecursively();
@@ -160,9 +173,8 @@ int commit(const QString &workspace, const QString &version, bool restart, const
     bool preserveBackup = false;
     bool cacheUnavailable = false;
     const auto active = probe(root + "/bin/quickmusic", "--version", workspace).output;
-    if (isManagedInstallation(root) && active.startsWith("QuickMusic ")
-        && isNewerUpdateVersion(version, active.mid(11))
-        && QFileInfo(stage).canonicalFilePath() == stage && exchange(stage, root)) {
+    if (isManagedInstallation(root) && validStage && active.startsWith("QuickMusic ")
+        && isNewerUpdateVersion(version, active.mid(11)) && exchange(stage, root)) {
         const auto check = checkStartup(root, version, workspace);
         cacheUnavailable = check == StartupCheck::CacheUnavailable;
         if (check == StartupCheck::Passed) {

@@ -47,14 +47,23 @@ int main(int argc, char *argv[])
 #endif
     const bool probing = parser.isSet(probeOption);
     const auto installRoot = updateInstallationRoot();
-    const auto executable = QFileInfo(app.applicationFilePath()).canonicalFilePath();
-    const bool managed = !probing && executable == installRoot + "/bin/quickmusic"
-        && isManagedInstallation(installRoot);
+    auto eligibility = UpdateEligibility::UnmanagedExecutable;
+    if (!probing) {
+        if (!isManagedExecutable(app.applicationFilePath(), installRoot))
+            eligibility = UpdateEligibility::UnmanagedExecutable;
+        else if (!isManagedInstallation(installRoot))
+            eligibility = UpdateEligibility::InvalidInstallation;
+        else if (!QFileInfo(app.applicationDirPath() + "/quickmusic-updater").isExecutable())
+            eligibility = UpdateEligibility::MissingUpdater;
+        else
+            eligibility = UpdateEligibility::Eligible;
+    }
+    const bool managed = eligibility == UpdateEligibility::Eligible;
     if (managed && lockUpdateInstallation(false) == -1) {
         QTextStream(stderr) << "QuickMusic is being updated or its installation lock is unavailable.\n";
         return 1;
     }
-    UpdateController updater(managed && QFileInfo(app.applicationDirPath() + "/quickmusic-updater").isExecutable());
+    UpdateController updater(eligibility);
     Appearance appearance;
     PlayerController controller(parser.value(socketOption), backendPath);
     QObject::connect(&updater, &UpdateController::restartRequested, &controller, &PlayerController::shutdown);
