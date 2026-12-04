@@ -142,6 +142,23 @@ license is readable and nonempty. Use `--check` with either destination to run
 these checks on an existing installation without copying files or accessing
 the build. The version checks do not cover playback sessions, login, or all
 runtime dependencies.
+## Account and browser discovery
+
+The account dialog lists the browsers accepted by the running backend. Each
+browser is checked against XDG desktop entries and the executables on `PATH`,
+so an entry that is not installed is marked as such. Flatpak exports are
+recognized through `X-Flatpak` and launched with `flatpak run`.
+
+The dialog reads `x-scheme-handler/https` (falling back to
+`x-scheme-handler/http`) from `mimeapps.list` to pre-select the desktop's
+default browser. When that default is not a supported browser, the dialog
+explains why and leaves the choice to the user.
+
+Account lookups and setup requests use the backend's typed error codes when
+available. Older backends keep the previous behavior: a static browser list and
+generic error messages. Sign in to YouTube Music in the selected browser, then
+return to QuickMusic to search for the account.
+
 ## Run
 The packaged QuickMusic reuses a backend listening on the default socket. If
 the socket is missing or refuses the first connection, QuickMusic starts the

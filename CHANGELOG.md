@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- Discover installed browsers from XDG desktop entries and the system default
+  from `mimeapps.list`, marking unavailable choices and pre-selecting the
+  default browser.
+- Launch native and Flatpak browsers through their desktop entries instead of a
+  hard-coded executable list.
+- Explain account lookup and setup failures with the backend's typed error
+  codes, while keeping the previous behavior with older backends.
+
 ### Fixed
 
 - Recognize managed installations reached through a symlinked parent directory

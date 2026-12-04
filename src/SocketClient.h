@@ -12,6 +12,7 @@ public:
         Failure failure = None;
         QJsonValue data;
         QString error;
+        QString code;
         qint64 peerPid = 0;
 
         explicit operator bool() const { return failure == None; }
