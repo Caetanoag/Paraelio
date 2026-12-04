@@ -44,10 +44,10 @@ The application separates the graphical interface from playback and account mana
 
 ### Download
 
-Paraelio was previously known as QuickMusic. Existing QuickMusic installations
+Paraelio was previously known as QuickMusic. Existing installations
 must be uninstalled using their original installer before installing Paraelio.
 Frontend appearance preferences use a new configuration directory; the Muse
-Backend account and library data are unchanged. Existing QuickMusic builds
+Backend account and library data are unchanged. Old builds
 cannot install Paraelio through the in-app updater.
 
 Download the Linux x86_64 archive and its checksum from [GitHub Releases](https://github.com/Caetanoag/paraelio/releases/latest).

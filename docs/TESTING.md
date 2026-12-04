@@ -122,7 +122,7 @@ test under Xvfb and D-Bus.
   matches the intended `vMAJOR.MINOR.PATCH` tag.
 
 The manifest is available only after a release containing it is published.
-Older QuickMusic versions still use the REST API and can update using the
+Older releases still use the REST API and can update using the
 traditional archive and checksum when the quota permits. Do not use a
 production release tag just to test the local publisher.
 

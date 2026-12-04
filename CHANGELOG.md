@@ -2,11 +2,15 @@
 
 ## [Unreleased]
 
+## [1.5.2]
+
 ### Changed
 
 - Rename QuickMusic to Paraelio, including the executable, package, desktop
   entry, QML module, and installation paths. Existing users must reinstall
   manually; the previous updater cannot install renamed packages.
+- Adopt the Paraelio logo set as the application icon and repository artwork,
+  replacing the previous placeholder icon.
 
 ## [1.5.1]
 
@@ -44,7 +48,7 @@
 ### Fixed
 
 - Extract the bundled Muse Backend in a private user cache when launching
-  QuickMusic or checking an update. Report when the cache is unavailable or
+  Paraelio or checking an update. Report when the cache is unavailable or
   out of space.
 - If v1.4.0 cannot verify the update because its temporary directory is
   unwritable, run `./install.sh --update` from the verified v1.4.1 archive.
@@ -54,7 +58,7 @@
 ### Added
 
 - Check GitHub Releases in Preferences and download verified Linux x86_64
-  updates for the per-user desktop installation. Install QuickMusic and the
+  updates for the per-user desktop installation. Install Paraelio and the
   bundled Muse Backend together and restart from the existing launcher.
 - Migrate a v1.3.0 desktop installation with the v1.4.0 archive's installer
   using `--update`. The update preserves user data and restores the previous
@@ -101,7 +105,7 @@
 - Open search with Ctrl+F, toggle fullscreen with F11, and open the queue
   with Ctrl+J. Play, move, or remove individual queue entries, including
   duplicate tracks, or clear the entire queue.
-- Optional Linux package with a bundled backend. QuickMusic reuses a service
+- Optional Linux package with a bundled backend. Paraelio reuses a service
   on the default socket or starts its bundled backend if the socket is
   unavailable at startup. It reconnects after interruptions and shuts down
   the process it started when the window closes. Use `--socket` to select
@@ -109,13 +113,13 @@
 - Browse personalized recommendations from the Home page, open supported
   collections, and start a radio from a track. Failed or empty radio lookups
   leave the current playback queue intact.
-- Publish a versioned Linux x86_64 archive from a QuickMusic version tag.
+- Publish a versioned Linux x86_64 archive from a Paraelio version tag.
   Each build bundles the latest Muse Backend from `main`, records both source
   revisions, and includes a SHA-256 checksum.
 - Shell, Python, and C++ installers for per-user and system-wide installations.
   Use `--check` to verify the installed executables and backend license.
 - Playback preferences for autoplay, YouTube Music history sync, and MPRIS,
-  with an in-app restart for the bundled backend started by QuickMusic.
+  with an in-app restart for the bundled backend started by Paraelio.
 - Browser sign-in, account selection, reauthentication, and sign-out from
   the app.
 - Private playlist creation, renaming, and deletion, plus track addition and
@@ -128,6 +132,6 @@
 
 ### Changed
 
-- The app is now named QuickMusic. Launch it with `quickmusic`. Packaged
-  installations keep the bundled backend in `quickmusic-runtime/` beside
+- The app is now named Paraelio. Launch it with `paraelio`. Packaged
+  installations keep the bundled backend in `paraelio-runtime/` beside
   the executable.
