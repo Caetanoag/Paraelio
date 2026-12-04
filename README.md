@@ -63,6 +63,12 @@ If account setup is required, run the bundled backend before opening the player:
 "${XDG_DATA_HOME:-$HOME/.local/share}/quickmusic-installation/bin/quickmusic-runtime/muse-backend" setup
 ```
 
+You can also connect an account from QuickMusic's account dialog. It lists the
+browsers supported by the running backend, marks the ones detected on this
+system, and pre-selects the desktop's default browser. Flatpak browsers are
+launched with `flatpak run`. Sign in to YouTube Music in the browser, then
+return to QuickMusic and search for the account.
+
 ### Runtime requirements
 
 - Linux x86_64 for the distributed archive.
