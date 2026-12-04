@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [1.5.1]
+
+### Fixed
+
+- Find LibreWolf accounts when the browser keeps its profiles in the nested
+  `librewolf/librewolf` XDG configuration directory, including Flatpak
+  installations. Requires Muse Backend 1.4.1.
+
 ## [1.5.0]
 
 ### Added
