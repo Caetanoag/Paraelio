@@ -11,9 +11,18 @@ Dialog {
     signal googleRequested()
     property bool selecting: false
     property bool confirmingLogout: false
+    property bool browserTouched: false
     readonly property bool choosingBrowser: selecting || account.status === AccountController.SignedOut
     readonly property bool writing: account.activity === AccountController.Saving
                                     || account.activity === AccountController.SigningOut
+
+    function selectDefaultBrowser(): void {
+        if (dialog.browserTouched)
+            return
+        const index = dialog.account.defaultBrowserIndex
+        if (index >= 0 && browserChoice.currentIndex !== index)
+            browserChoice.currentIndex = index
+    }
 
     title: qsTr("Conta do YouTube Music")
     modal: true
@@ -62,6 +71,7 @@ Dialog {
         account.cancelSelection()
         selecting = false
         confirmingLogout = false
+        browserTouched = false
     }
 
     Connections {
@@ -69,6 +79,9 @@ Dialog {
         function onSessionChanged(): void {
             dialog.selecting = false
             dialog.confirmingLogout = false
+        }
+        function onChanged(): void {
+            dialog.selectDefaultBrowser()
         }
     }
 
@@ -96,13 +109,48 @@ Dialog {
 
             ComboBox {
                 id: browserChoice
+                objectName: "browserChoice"
                 Layout.fillWidth: true
                 model: dialog.account.browsers
                 textRole: "name"
                 valueRole: "id"
                 enabled: dialog.account.canChange
                 Accessible.name: qsTr("Navegador")
-                onActivated: dialog.account.cancelSelection()
+                Component.onCompleted: dialog.selectDefaultBrowser()
+                onActivated: {
+                    dialog.browserTouched = true
+                    dialog.account.cancelSelection()
+                }
+                delegate: ItemDelegate {
+                    id: browserOption
+                    required property int index
+                    required property string name
+                    required property bool available
+                    width: browserChoice.width
+                    text: browserOption.available
+                        ? browserOption.name
+                        : browserOption.name + " " + qsTr("(não instalado)")
+                    enabled: browserOption.available
+                    highlighted: browserChoice.highlightedIndex === browserOption.index
+                    contentItem: Text {
+                        text: browserOption.text
+                        textFormat: Text.PlainText
+                        font: browserOption.font
+                        color: browserOption.enabled
+                            ? dialog.palette.text : Theme.color("muted", "#bfc8dc")
+                        elide: Text.ElideRight
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                }
+            }
+
+            Label {
+                objectName: "browserHint"
+                Layout.fillWidth: true
+                visible: text.length > 0
+                text: dialog.account.browserHint
+                color: Theme.color("muted", "#bfc8dc")
+                wrapMode: Text.WordWrap
             }
 
             RowLayout {
@@ -122,6 +170,7 @@ Dialog {
 
             ComboBox {
                 id: accountChoice
+                objectName: "accountChoice"
                 Layout.fillWidth: true
                 model: dialog.account.accounts
                 textRole: "label"
