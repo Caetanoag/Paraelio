@@ -2,6 +2,48 @@
 
 ## [Unreleased]
 
+## [1.5.3]
+
+### Changed
+
+- Default to Vulkan for Qt Quick rendering on Linux, while preserving an
+  explicitly configured `QSG_RHI_BACKEND`. This does not change the playback
+  backend or add a new application dependency.
+
+### Fixed
+
+- Initialize the graphics backend inside `main()`, before constructing
+  `QGuiApplication`, rather than placing executable statements at file scope.
+
+### Performance investigation
+
+- An initial observation of approximately 500 MB of RAM prompted a process
+  breakdown using `ps`. The Qt/QML frontend accounted for approximately 73%
+  of the combined RSS of the three identified processes.
+- Inspection with `pmap` revealed substantial resident mappings associated
+  with Mesa/Gallium and LLVM. Qt scene graph diagnostics (`QSG_INFO=1`)
+  confirmed hardware-accelerated OpenGL on Intel Raptor Lake-P graphics.
+- Switching to Vulkan through `QSG_RHI_BACKEND=vulkan` allowed a reversible
+  experiment before changing the source code. The observed frontend RSS
+  decreased from 266.8 MiB to 146.0 MiB (approximately 45.3%, or 120.8 MiB).
+  The Vulkan sample reported 88.6 MiB PSS, including 48.0 MiB anonymous PSS.
+- These are individual observations on one Linux system, not a controlled
+  benchmark. OpenGL PSS was not recorded, and identical application state
+  was not established. The original 500 MB observation was not fully
+  reconciled, and no memory leak was demonstrated.
+
+### Follow-up validation and improvements
+
+- Repeat cold-start and playback measurements under identical conditions,
+  recording total frontend and backend RSS/PSS, CPU and GPU utilization.
+- Monitor memory growth during extended playback, browsing and artwork
+  loading; investigate unbounded caches or retained components if indicated.
+- Test Vulkan across Intel, AMD and NVIDIA graphics and different drivers
+  and Linux environments. Assess systems without a usable Vulkan driver.
+- Consider automatic OpenGL fallback and a persistent graphics API selector.
+  Until then, users can manually select OpenGL with
+  `QSG_RHI_BACKEND=opengl paraelio`.
+
 ## [1.5.2]
 
 ### Changed
