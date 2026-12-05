@@ -15,14 +15,14 @@
 #include <QTextStream>
 #include <QTimer>
 
+int main(int argc, char *argv[])
+{
 #ifdef Q_OS_LINUX
     if (qEnvironmentVariableIsEmpty("QSG_RHI_BACKEND")) {
         qputenv("QSG_RHI_BACKEND", "vulkan");
     }
 #endif
 
-int main(int argc, char *argv[])
-{
     QGuiApplication app(argc, argv);
     QGuiApplication::setApplicationName("Paraelio");
     QGuiApplication::setApplicationVersion(PARAELIO_VERSION);
