@@ -13,7 +13,7 @@ A desktop music experience built with C++ and Qt Quick, featuring artwork-driven
 
 [Download](https://github.com/Caetanoag/paraelio/releases/latest) · [Features](#features) · [Getting started](#getting-started) · [Architecture](#architecture) · [Development](#development)
 
-Add a screenshot here once available: <img src="assets/player.png" alt="Paraelio player" width="850">
+<img src="assets/player.png" alt="Paraelio player" width="850">
 
 </div>
 
