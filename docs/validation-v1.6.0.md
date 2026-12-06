@@ -59,6 +59,30 @@ python3 -m unittest discover -s tests -p test_publish_release.py -v
 - Desktop install suite: 4 of 4 tests passed.
 - Publisher suite: 7 of 7 tests passed.
 
+## Release candidate staging run
+
+After the v1.6.0 preparation merged into `main`, the release workflow was
+dispatched without a tag. The build job completed; the publish job was skipped
+because no tag was present, so nothing was published.
+
+- Run: `https://github.com/Paraelio/music-player/actions/runs/47668955265`.
+- Build job: success in 3m40s.
+- Artifact: `paraelio-linux-x86_64`.
+- Archive: `paraelio-1.6.0-linux-x86_64.tar.gz`, 143,796,027 bytes.
+- SHA-256:
+  `ead00382b1763f20650105a31901a11bb04296290323d0dbc4cfd9c1658f68b5`.
+- Published `.sha256` verification: passed.
+- `build-info.json`: frontend `1.6.0` at `799031ab…`, Muse Backend `1.4.2` at
+  `6c783d36…`.
+- Extracted `bin/paraelio --version` and `--update-probe`: both
+  `Paraelio 1.6.0`.
+- Extracted backend: `muse-backend, version 1.4.2`.
+- The packaged updater tests, packaged backend process tests, Xvfb/D-Bus smoke
+  tests and artifact upload all passed.
+- `update.json` was not generated because publication was skipped. Schema 1
+  manifest generation and three-asset publication are covered by the publisher
+  suite.
+
 ## Coverage
 
 | Requirement | Evidence | Result |
@@ -88,9 +112,9 @@ python3 -m unittest discover -s tests -p test_publish_release.py -v
   rendering are covered by the CTest suites.
 - The live MPRIS D-Bus interface was not exercised locally. The frontend does
   not own MPRIS; its backend configuration survives migration unchanged.
-- The complete release workflow and packaged backend integration require the
-  private backend token and are run from the release pipeline. They were not
-  triggered for this validation branch.
+- The release workflow was run in `workflow_dispatch` mode without a tag.
+  Publication, upload of `update.json` and the production tag flow remain
+  pending explicit maintainer approval.
 - The actual legacy artifact check is opt-in through
   `PARAELIO_LEGACY_ARCHIVE`; it is skipped in environments without the
   published archive.
