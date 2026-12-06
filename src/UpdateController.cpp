@@ -31,10 +31,10 @@ UpdateController::UpdateController(UpdateEligibility eligibility, QNetworkAccess
     case UpdateEligibility::Eligible:
         break;
     case UpdateEligibility::UnmanagedExecutable:
-        m_ineligibleReason = tr("O Paraelio em execução não pertence à instalação gerenciada.");
+        m_ineligibleReason = tr("O Paraelio Music em execução não pertence à instalação gerenciada.");
         break;
     case UpdateEligibility::InvalidInstallation:
-        m_ineligibleReason = tr("A instalação gerenciada do Paraelio não pôde ser validada.");
+        m_ineligibleReason = tr("A instalação gerenciada do Paraelio Music não pôde ser validada.");
         break;
     case UpdateEligibility::MissingUpdater:
         m_ineligibleReason = tr("O atualizador não está disponível nesta instalação.");
