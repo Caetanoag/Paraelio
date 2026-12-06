@@ -45,6 +45,7 @@ qt_add_qml_module(paraelio
         src/UpdateController.cpp src/UpdateController.h
     QML_FILES
         qml/Main.qml
+        qml/MainHeader.qml
         qml/Theme.qml
         qml/Stage.qml
         qml/LyricsPanel.qml
