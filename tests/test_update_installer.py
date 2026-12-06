@@ -34,6 +34,7 @@ class UpdateInstallerTest(unittest.TestCase):
             "XDG_DATA_HOME": str(self.data),
             "XDG_CONFIG_HOME": str(self.root / "config"),
             "XDG_CACHE_HOME": str(self.root / "cache"),
+            "XDG_STATE_HOME": str(self.root / "state"),
             "PARAELIO_TEST_RESTART": str(self.root / "restarted"),
         }
         self.installation = self.data / "paraelio-installation"
@@ -135,6 +136,59 @@ class UpdateInstallerTest(unittest.TestCase):
         self.assertEqual((self.data / "icons/hicolor/scalable/apps/paraelio.png").resolve(),
                          self.installation / "paraelio.png")
         self.assertFalse(stage.exists())
+
+    def test_manual_recovery_from_1_5_3_preserves_data_and_supports_repeat(self):
+        recovery = self.root / "recovery"
+        self.env["XDG_DATA_HOME"] = str(recovery)
+        self.data = recovery
+        self.installation = recovery / "paraelio-installation"
+
+        legacy = self.root / "legacy-1.5.3"
+        self.bundle(legacy, "1.5.3")
+        (legacy / "bin/paraelio-updater").unlink()
+        (legacy / "build-info.json").unlink()
+        self.run_command(legacy / "install.sh")
+        self.assertEqual(self.installed_version(), "Paraelio 1.5.3")
+
+        profile = {
+            self.root / "config/muse-backend/auth.json": "auth\n",
+            self.root / "state/muse-backend/session.json": "session\n",
+            self.root / "cache/muse-backend/audio/track.bin": "audio\n",
+            self.data / "muse-backend/downloads/track.ogg": "download\n",
+            self.root / "config/paraelio/settings.ini": "[appearance]\nusePywal=true\n",
+        }
+        for path, contents in profile.items():
+            self.write(path, contents)
+
+        candidate = self.root / "new-1.6.0"
+        self.bundle(candidate, "1.6.0")
+        self.run_command(candidate / "install.sh", "--update")
+        self.assertEqual(self.installed_version(), "Paraelio 1.6.0")
+        self.assertEqual((self.data / "applications/paraelio.desktop").resolve(),
+                         self.installation / "paraelio.desktop")
+        self.assertEqual((self.data / "icons/hicolor/scalable/apps/paraelio.png").resolve(),
+                         self.installation / "paraelio.png")
+        self.assertEqual(len(list((self.data / "applications").glob("paraelio.desktop"))), 1)
+        self.assertEqual(len(list((self.data / "icons/hicolor/scalable/apps").glob("paraelio.png"))), 1)
+        self.assertEqual(list(self.data.glob(".paraelio-update-*")), [])
+
+        failed = self.root / "new-1.6.1-fail"
+        self.bundle(failed, "1.6.1", fail_after_switch=True)
+        result = self.run_command(failed / "install.sh", "--update", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.installed_version(), "Paraelio 1.6.0")
+
+        for version in ("1.6.1", "1.6.2"):
+            release = self.root / f"new-{version}"
+            self.bundle(release, version)
+            self.run_command(release / "install.sh", "--update")
+            self.assertEqual(self.installed_version(), f"Paraelio {version}")
+
+        for path, contents in profile.items():
+            self.assertEqual(path.read_text(), contents)
+        self.assertEqual(len(list((self.data / "applications").glob("paraelio.desktop"))), 1)
+        self.assertEqual(len(list((self.data / "icons/hicolor/scalable/apps").glob("paraelio.png"))), 1)
+        self.assertEqual(list(self.data.glob(".paraelio-update-*")), [])
 
     def test_update_under_symlinked_data_directory(self):
         storage = self.root / "storage"
