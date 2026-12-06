@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Removed
+
+- Remove the optional Google Desktop OAuth connection and its YouTube Data
+  API playlist browser from the account dialog. Playlists remain available
+  through the authenticated YouTube Music library, and no Google Cloud
+  configuration is required.
+
 ## [1.6.0]
 
 Paraelio Music is the new name of Paraelio. This release changes the
