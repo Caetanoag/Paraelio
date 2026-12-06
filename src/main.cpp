@@ -25,12 +25,13 @@ int main(int argc, char *argv[])
 
     QGuiApplication app(argc, argv);
     QGuiApplication::setApplicationName("Paraelio");
+    QGuiApplication::setApplicationDisplayName("Paraelio Music");
     QGuiApplication::setApplicationVersion(PARAELIO_VERSION);
     QGuiApplication::setDesktopFileName("paraelio");
     QGuiApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("paraelio")));
 
     QCommandLineParser parser;
-    parser.setApplicationDescription("Qt music player for muse-backend");
+    parser.setApplicationDescription("Paraelio Music, a Qt music player for muse-backend");
     parser.addHelpOption();
     parser.addVersionOption();
     const QCommandLineOption socketOption("socket", "Connect to a specific Unix socket.", "path",
@@ -66,7 +67,7 @@ int main(int argc, char *argv[])
     }
     const bool managed = eligibility == UpdateEligibility::Eligible;
     if (managed && lockUpdateInstallation(false) == -1) {
-        QTextStream(stderr) << "Paraelio is being updated or its installation lock is unavailable.\n";
+        QTextStream(stderr) << "Paraelio Music is being updated or its installation lock is unavailable.\n";
         return 1;
     }
     UpdateController updater(eligibility);
@@ -97,7 +98,7 @@ int main(int argc, char *argv[])
     if (parser.isSet(resultOption)) {
         const auto outcome = parser.value(resultOption);
         QTimer::singleShot(0, &controller, [&controller, outcome] {
-            emit controller.notice(outcome == "success" ? QObject::tr("O Paraelio foi atualizado.")
+            emit controller.notice(outcome == "success" ? QObject::tr("O Paraelio Music foi atualizado.")
                 : outcome == "rollback-cache" ? QObject::tr("O cache do muse-backend está indisponível ou sem espaço. "
                                                              "A versão anterior foi restaurada.")
                 : outcome == "rollback" ? QObject::tr("A atualização falhou. A versão anterior foi restaurada.")

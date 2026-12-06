@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Paraelio
+Name=Paraelio Music
 Comment=Listen to YouTube Music
 Comment[pt_BR]=Ouça músicas no YouTube Music
 Exec=/bin/sh -c "case \\$XDG_DATA_HOME in /*) ;; *) XDG_DATA_HOME=\\$HOME/.local/share ;; esac; exec \\"\\$XDG_DATA_HOME/paraelio-installation/bin/paraelio\\""

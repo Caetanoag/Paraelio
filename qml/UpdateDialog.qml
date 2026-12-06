@@ -10,7 +10,7 @@ Dialog {
     readonly property string state: updater.state
     readonly property bool preparing: state === "preparing" || state === "cancelling"
 
-    title: qsTr("Atualização do Paraelio")
+    title: qsTr("Atualização do Paraelio Music")
     modal: true
     focus: true
     padding: 18
@@ -49,7 +49,7 @@ Dialog {
             text: {
                 switch (dialog.state) {
                 case "checking": return qsTr("Consultando o GitHub…")
-                case "current": return qsTr("O Paraelio está atualizado.")
+                case "current": return qsTr("O Paraelio Music está atualizado.")
                 case "available": return qsTr("Uma nova versão está disponível.")
                 case "incompatible": return dialog.updater.message.length > 0
                     ? dialog.updater.message
@@ -57,8 +57,8 @@ Dialog {
                 case "downloading": return qsTr("Baixando o pacote…")
                 case "preparing": return qsTr("Verificando o pacote e testando a inicialização…")
                 case "cancelling": return qsTr("Cancelando…")
-                case "ready": return qsTr("Pacote verificado. Instalar e reiniciar o Paraelio agora?")
-                case "installing": return qsTr("Fechando o Paraelio para instalar a atualização…")
+                case "ready": return qsTr("Pacote verificado. Instalar e reiniciar o Paraelio Music agora?")
+                case "installing": return qsTr("Fechando o Paraelio Music para instalar a atualização…")
                 default: return dialog.updater.message
                 }
             }

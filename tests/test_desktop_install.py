@@ -125,6 +125,6 @@ class DesktopInstallTest(unittest.TestCase):
                 path.unlink()
                 result = self.run_installer(self.installer, check=False)
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn("extract the complete Paraelio archive", result.stderr)
+                self.assertIn("extract the complete Paraelio Music archive", result.stderr)
                 self.assertFalse((self.data_dir / "paraelio-installation").exists())
                 shutil.copy2(SOURCE / name, path)

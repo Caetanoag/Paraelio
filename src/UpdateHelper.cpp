@@ -166,7 +166,7 @@ int commit(const QString &workspace, const QString &version, bool restart, const
         QDir(workspace).removeRecursively();
         if (restart)
             QProcess::startDetached(root + "/bin/paraelio", arguments + QStringList{"--update-result", "failed"});
-        return fail("Close all Paraelio windows before updating.");
+        return fail("Close all Paraelio Music windows before updating.");
     }
 
     QString outcome = "failed";
@@ -243,7 +243,7 @@ int main(int argc, char **argv)
         const auto parent = args.at(4).toInt(&validParent);
         if (!validParent || parent < 2 || !waitForExit(parent)) {
             QDir(workspace).removeRecursively();
-            return fail("Paraelio did not stop in time.");
+            return fail("Paraelio Music did not stop in time.");
         }
         return commit(workspace, version, true, args.mid(5));
     }
