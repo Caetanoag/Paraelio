@@ -1,6 +1,7 @@
 #include "UpdateController.h"
 #include "UpdateInstall.h"
 #include "UpdatePackage.h"
+#include "UpdateRepository.h"
 
 #include <QDir>
 #include <QFile>
@@ -14,6 +15,7 @@
 #include <QTimer>
 #include <QtTest>
 #include <cstring>
+#include <functional>
 #include <unistd.h>
 #include <utility>
 
@@ -21,12 +23,15 @@ namespace {
 class Reply final : public QNetworkReply
 {
 public:
-    Reply(const QNetworkRequest &request, int status, QByteArray body, QObject *parent)
+    Reply(const QNetworkRequest &request, int status, QByteArray body, QObject *parent,
+          const QUrl &target = {})
         : QNetworkReply(parent), m_body(std::move(body))
     {
         setRequest(request);
         setUrl(request.url());
         setAttribute(QNetworkRequest::HttpStatusCodeAttribute, status);
+        if (target.isValid())
+            setAttribute(QNetworkRequest::RedirectionTargetAttribute, target);
         open(QIODevice::ReadOnly);
         QTimer::singleShot(0, this, [this] {
             if (isFinished())
@@ -80,6 +85,20 @@ protected:
         if (interruptArchive && request.url().path().endsWith(".tar.gz"))
             return new Reply(request, 200, "short", this);
         return new Reply(request, status, body, this);
+    }
+};
+
+class Routed final : public QNetworkAccessManager
+{
+public:
+    std::function<QNetworkReply *(const QNetworkRequest &)> route;
+    QList<QUrl> requests;
+
+protected:
+    QNetworkReply *createRequest(Operation, const QNetworkRequest &request, QIODevice *) override
+    {
+        requests.append(request.url());
+        return route(request);
     }
 };
 
@@ -146,15 +165,163 @@ private slots:
         updates.check();
         QTRY_COMPARE(updates.state(), "available");
         QCOMPARE(updates.candidate(), "1.10.0");
-        QCOMPARE(network.requests.constFirst(), QUrl("https://github.com/Caetanoag/paraelio/releases/latest/download/update.json"));
+        QCOMPARE(network.requests.constFirst(), UpdateRepository::latestManifest());
 
         network.body = release("1.4.0");
         updates.check();
         QTRY_COMPARE(updates.state(), "current");
     }
 
+    void followsCanonicalReleaseRedirects()
+    {
+        QCoreApplication::setApplicationVersion("1.5.0");
+        const auto latest = UpdateRepository::latestManifest();
+        const auto tagged = QUrl("https://github.com/Paraelio/music-player/releases/download/v1.6.0/update.json");
+        Routed network;
+        network.route = [&network, latest, tagged](const QNetworkRequest &request) -> QNetworkReply * {
+            if (request.url() == latest)
+                return new Reply(request, 302, {}, &network, tagged);
+            if (request.url() == tagged)
+                return new Reply(request, 200, release("1.6.0"), &network);
+            return new Reply(request, 404, {}, &network);
+        };
+        UpdateController updates(UpdateEligibility::Eligible, &network);
+        updates.check();
+        QTRY_COMPARE(updates.state(), "available");
+        QCOMPARE(network.requests, (QList<QUrl>{latest, tagged}));
+    }
+
+    void followsAssetHostRedirects()
+    {
+        QTemporaryDir data;
+        QVERIFY(data.isValid());
+        const auto previous = qgetenv("XDG_DATA_HOME");
+        qputenv("XDG_DATA_HOME", data.path().toUtf8());
+        QCoreApplication::setApplicationVersion("1.5.0");
+        const auto latest = UpdateRepository::latestManifest();
+        const auto checksum = UpdateRepository::checksum("v1.6.0", "1.6.0");
+        const auto archive = UpdateRepository::archive("v1.6.0", "1.6.0");
+        const QUrl checksumAsset("https://release-assets.githubusercontent.com/checksum");
+        const QUrl archiveAsset("https://objects.githubusercontent.com/archive");
+        const QByteArray manifest = QJsonDocument(QJsonObject{
+            {"schema", 1}, {"version", "1.6.0"}, {"platform", "linux-x86_64"},
+            {"archive_size", 4}, {"checksum_size", 150}
+        }).toJson();
+        Routed network;
+        network.route = [&network, latest, checksum, archive, checksumAsset, archiveAsset, manifest](
+                            const QNetworkRequest &request) -> QNetworkReply * {
+            if (request.url() == latest)
+                return new Reply(request, 200, manifest, &network);
+            if (request.url() == checksum)
+                return new Reply(request, 302, {}, &network, checksumAsset);
+            if (request.url() == checksumAsset)
+                return new Reply(request, 200, QByteArray(64, 'a')
+                    + "  paraelio-1.6.0-linux-x86_64.tar.gz\n", &network);
+            if (request.url() == archive)
+                return new Reply(request, 302, {}, &network, archiveAsset);
+            if (request.url() == archiveAsset)
+                return new Reply(request, 200, "data", &network);
+            return new Reply(request, 404, {}, &network);
+        };
+        UpdateController updates(UpdateEligibility::Eligible, &network);
+        updates.check();
+        QTRY_COMPARE(updates.state(), "available");
+        updates.download();
+        QTRY_COMPARE(updates.state(), "error");
+        QCOMPARE(network.requests,
+                 (QList<QUrl>{latest, checksum, checksumAsset, archive, archiveAsset}));
+        if (previous.isNull())
+            qunsetenv("XDG_DATA_HOME");
+        else
+            qputenv("XDG_DATA_HOME", previous);
+    }
+
+    void rejectsUnrelatedRepositoryRedirect()
+    {
+        QCoreApplication::setApplicationVersion("1.5.0");
+        const auto latest = UpdateRepository::latestManifest();
+        Routed network;
+        network.route = [&network, latest](const QNetworkRequest &request) -> QNetworkReply * {
+            if (request.url() == latest)
+                return new Reply(request, 302, {}, &network,
+                                 QUrl("https://github.com/Other/paraelio/releases/download/v1.6.0/update.json"));
+            return new Reply(request, 404, {}, &network);
+        };
+        UpdateController updates(UpdateEligibility::Eligible, &network);
+        updates.check();
+        QTRY_COMPARE(updates.state(), "error");
+        QCOMPARE(network.requests.size(), 1);
+        QVERIFY(!updates.message().isEmpty());
+    }
+
+    void rejectsInsecureRedirect()
+    {
+        QCoreApplication::setApplicationVersion("1.5.0");
+        const auto latest = UpdateRepository::latestManifest();
+        Routed network;
+        network.route = [&network, latest](const QNetworkRequest &request) -> QNetworkReply * {
+            if (request.url() == latest)
+                return new Reply(request, 302, {}, &network,
+                                 QUrl("http://github.com/Paraelio/music-player/releases/download/v1.6.0/update.json"));
+            return new Reply(request, 404, {}, &network);
+        };
+        UpdateController updates(UpdateEligibility::Eligible, &network);
+        updates.check();
+        QTRY_COMPARE(updates.state(), "error");
+        QCOMPARE(network.requests.size(), 1);
+    }
+
+    void rejectsRedirectLoops()
+    {
+        QCoreApplication::setApplicationVersion("1.5.0");
+        const auto latest = UpdateRepository::latestManifest();
+        Routed network;
+        network.route = [&network, latest](const QNetworkRequest &request) -> QNetworkReply * {
+            return new Reply(request, 302, {}, &network, latest);
+        };
+        UpdateController updates(UpdateEligibility::Eligible, &network);
+        updates.check();
+        QTRY_COMPARE(updates.state(), "error");
+        QCOMPARE(network.requests.size(), 5);
+    }
+
+    void rejectsChecksumRedirectToUnknownHost()
+    {
+        QTemporaryDir data;
+        QVERIFY(data.isValid());
+        const auto previous = qgetenv("XDG_DATA_HOME");
+        qputenv("XDG_DATA_HOME", data.path().toUtf8());
+        QCoreApplication::setApplicationVersion("1.5.0");
+        const auto latest = UpdateRepository::latestManifest();
+        const auto checksum = UpdateRepository::checksum("v1.6.0", "1.6.0");
+        const QByteArray manifest = QJsonDocument(QJsonObject{
+            {"schema", 1}, {"version", "1.6.0"}, {"platform", "linux-x86_64"},
+            {"archive_size", 4}, {"checksum_size", 150}
+        }).toJson();
+        Routed network;
+        network.route = [&network, latest, checksum, manifest](
+                            const QNetworkRequest &request) -> QNetworkReply * {
+            if (request.url() == latest)
+                return new Reply(request, 200, manifest, &network);
+            if (request.url() == checksum)
+                return new Reply(request, 302, {}, &network, QUrl("https://example.com/checksum"));
+            return new Reply(request, 404, {}, &network);
+        };
+        UpdateController updates(UpdateEligibility::Eligible, &network);
+        updates.check();
+        QTRY_COMPARE(updates.state(), "available");
+        updates.download();
+        QTRY_COMPARE(updates.state(), "error");
+        QCOMPARE(network.requests, (QList<QUrl>{latest, checksum}));
+        if (previous.isNull())
+            qunsetenv("XDG_DATA_HOME");
+        else
+            qputenv("XDG_DATA_HOME", previous);
+    }
+
     void cancellationAndInterruptedDownloadRemoveStaging()
     {
+        QCoreApplication::setApplicationVersion("1.4.0");
         QTemporaryDir data;
         QVERIFY(data.isValid());
         const auto previous = qgetenv("XDG_DATA_HOME");
@@ -182,6 +349,7 @@ private slots:
 
     void downloadsUnderSymlinkedDataDirectory()
     {
+        QCoreApplication::setApplicationVersion("1.4.0");
         QTemporaryDir temp;
         QVERIFY(temp.isValid());
         const auto realData = temp.path() + "/real-data";
