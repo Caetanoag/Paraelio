@@ -108,6 +108,28 @@ The supported recovery path is a verified in-place manual upgrade:
    atomically and restores the previous bundle if the startup check fails.
 4. Do not uninstall first. Data outside the managed root is preserved.
 
+### Verified manual recovery
+
+The migration path was exercised on an isolated Linux x86_64 environment with
+the actual published `v1.5.3` archive installed through its own `install.sh`.
+The replacement bundle was then applied with the current `paraelio-updater`
+through `install.sh --update`, without uninstalling:
+
+- Installed version changed from `Paraelio 1.5.3` to `Paraelio 1.6.0`.
+- `$XDG_CONFIG_HOME/muse-backend/auth.json`,
+  `$XDG_STATE_HOME/muse-backend/session.json`,
+  `$XDG_CACHE_HOME/muse-backend/audio/`, `$XDG_DATA_HOME/muse-backend/downloads/`
+  and `$XDG_CONFIG_HOME/paraelio/settings.ini` were unchanged.
+- The desktop entry and icon still resolved to the managed installation, with
+  one entry each.
+- A deliberately failing `1.6.1` bundle rolled back to `1.6.0`.
+- Successful `1.6.1` and `1.6.2` bundles upgraded repeatedly with the same data
+  preserved and no staging directories left behind.
+
+The automated suite covers the same flow from a synthetic `1.5.3` layout. The
+actual published artifact is used for the final migration validation before
+release.
+
 Recreating the former personal repository to reclaim its redirect is not part
 of this release. Later releases retain the legacy-compatible artifact names and
 CLI output for as long as older clients need a compatible update channel.
