@@ -43,7 +43,7 @@ def validate_cache(build_dir):
         or entries.get(b"CMAKE_INSTALL_BINDIR") != b"bin"
     ):
         raise RuntimeError(
-            f"validating {cache}: expected a Paraelio build with "
+            f"validating {cache}: expected a Paraelio Music build with "
             "MUSE_BACKEND_DIR set and CMAKE_INSTALL_BINDIR=bin"
         )
 
@@ -95,7 +95,7 @@ def install(build_dir, destination, use_global):
         environment = os.environ.copy()
         environment.pop("DESTDIR", None)
         run(
-            f"staging the Paraelio build: {build_dir}",
+            f"staging the Paraelio Music build: {build_dir}",
             ["cmake", "--install", build_dir, "--prefix", stage],
             env=environment,
         )
@@ -157,7 +157,7 @@ def main():
             env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
         )
         run(f"running {backend} --version", [backend, "--version"])
-        print(f"{'Verified' if check else 'Installed'} Paraelio at {launcher}")
+        print(f"{'Verified' if check else 'Installed'} Paraelio Music at {launcher}")
     except (OSError, RuntimeError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1

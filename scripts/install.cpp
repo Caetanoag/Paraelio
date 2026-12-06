@@ -124,7 +124,7 @@ void validateCache(const fs::path &buildDir)
     if (stream.bad())
         throw std::runtime_error(readError);
     if (project != "Paraelio" || backend.empty() || bindir != "bin") {
-        throw std::runtime_error("validating " + cache.string() + ": expected a Paraelio build with "
+        throw std::runtime_error("validating " + cache.string() + ": expected a Paraelio Music build with "
                                  "MUSE_BACKEND_DIR set and CMAKE_INSTALL_BINDIR=bin");
     }
 }
@@ -160,7 +160,7 @@ void install(const fs::path &buildDir, const fs::path &destination, bool global)
 {
     validateCache(buildDir);
     const TemporaryPrefix stage;
-    run("staging the Paraelio build: " + buildDir.string(),
+    run("staging the Paraelio Music build: " + buildDir.string(),
         {"env", "-u", "DESTDIR", "cmake", "--install", buildDir.string(), "--prefix", stage.path.string()});
 
     const auto bin = stage.path / "bin";
@@ -221,7 +221,7 @@ int main(int argc, char *argv[])
         const auto backend = (destination / backendPath).string();
         run("running " + launcher + " --version", {"env", "QT_QPA_PLATFORM=offscreen", launcher, "--version"});
         run("running " + backend + " --version", {backend, "--version"});
-        std::cout << (check ? "Verified" : "Installed") << " Paraelio at " << launcher << '\n';
+        std::cout << (check ? "Verified" : "Installed") << " Paraelio Music at " << launcher << '\n';
     } catch (const std::exception &error) {
         std::cerr << "error: " << error.what() << '\n';
         return 1;

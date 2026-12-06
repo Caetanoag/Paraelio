@@ -101,7 +101,7 @@ if [ "$check" = false ]; then
     done < "$cache" || fail "reading the build cache: $cache"
 
     [ "$project" = Paraelio ] && [ -n "$backend" ] && [ "$bindir" = bin ] ||
-        fail "validating $cache: expected a Paraelio build with MUSE_BACKEND_DIR set and CMAKE_INSTALL_BINDIR=bin"
+        fail "validating $cache: expected a Paraelio Music build with MUSE_BACKEND_DIR set and CMAKE_INSTALL_BINDIR=bin"
 
     temporary_dir=${TMPDIR:-/tmp}
     case "$temporary_dir" in
@@ -113,7 +113,7 @@ if [ "$check" = false ]; then
     trap 'rm -rf -- "$stage"' 0
     trap 'exit 1' HUP INT TERM
     env -u DESTDIR cmake --install "$build_dir" --prefix "$stage" ||
-        fail "staging the Paraelio build: $build_dir"
+        fail "staging the Paraelio Music build: $build_dir"
     validate_files 'validating staged files' "$stage/bin"
 
     copy_file 755 "$stage/bin/paraelio-runtime/muse-backend" "$destination/paraelio-runtime/muse-backend"
@@ -128,7 +128,7 @@ QT_QPA_PLATFORM=offscreen "$destination/paraelio" --version ||
     fail "running $destination/paraelio-runtime/muse-backend --version"
 
 if [ "$check" = true ]; then
-    printf 'Verified Paraelio at %s/paraelio\n' "$destination"
+    printf 'Verified Paraelio Music at %s/paraelio\n' "$destination"
 else
-    printf 'Installed Paraelio at %s/paraelio\n' "$destination"
+    printf 'Installed Paraelio Music at %s/paraelio\n' "$destination"
 fi

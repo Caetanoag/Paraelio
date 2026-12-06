@@ -256,7 +256,7 @@ class UpdateInstallerTest(unittest.TestCase):
 
             result = self.commit(stage, "1.4.4", check=False)
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("Close all Paraelio windows", result.stderr)
+            self.assertIn("Close all Paraelio Music windows", result.stderr)
         finally:
             process.kill()
             process.wait(timeout=3)

@@ -52,7 +52,7 @@ remove_files() {
 
 if [ "${1-}" = --uninstall ]; then
     if [ ! -e "$install_dir" ] && [ ! -L "$install_dir" ]; then
-        printf 'Paraelio is already uninstalled.\n'
+        printf 'Paraelio Music is already uninstalled.\n'
         exit 0
     fi
     [ -f "$install_dir/install.sh" ] && [ ! -L "$install_dir" ] && [ ! -L "$install_dir/install.sh" ] \
@@ -60,9 +60,9 @@ if [ "${1-}" = --uninstall ]; then
         || fail "cannot identify an installation at $install_dir"
     [ ! -L "$install_dir.lock" ] || fail 'invalid installation lock'
     exec 9>> "$install_dir.lock"
-    flock -n 9 || fail 'close Paraelio and any active update before uninstalling'
+    flock -n 9 || fail 'close Paraelio Music and any active update before uninstalling'
     remove_files
-    printf 'Uninstalled Paraelio.\n'
+    printf 'Uninstalled Paraelio Music.\n'
     exit 0
 fi
 
@@ -72,7 +72,7 @@ license_dir=$archive_dir/share/licenses/paraelio
 [ -x "$archive_dir/bin/paraelio" ] && [ -x "$runtime/muse-backend" ] \
     && [ -s "$license_dir/LICENSE" ] && [ -s "$license_dir/ARTWORK.md" ] \
     && [ -s "$runtime/LICENSE" ] \
-    || fail 'extract the complete Paraelio archive before installing'
+    || fail 'extract the complete Paraelio Music archive before installing'
 
 if [ "${1-}" = --update ]; then
     [ -x "$archive_dir/bin/paraelio-updater" ] && [ -f "$archive_dir/build-info.json" ] \
@@ -86,7 +86,7 @@ if [ "${1-}" = --update ]; then
 fi
 
 mkdir -p -- "$data_dir"
-mkdir -- "$install_dir" || fail 'installation directory is occupied; uninstall Paraelio first if installed'
+mkdir -- "$install_dir" || fail 'installation directory is occupied; uninstall Paraelio Music first if installed'
 trap 'remove_files' 0
 trap 'exit 1' HUP INT TERM
 install -D -m 755 -- "$archive_dir/bin/paraelio" "$install_dir/bin/paraelio"
@@ -106,4 +106,4 @@ if [ -x "$archive_dir/bin/paraelio-updater" ] && [ -f "$archive_dir/build-info.j
     install -m 644 -- "$archive_dir/build-info.json" "$install_dir/build-info.json"
 fi
 trap - 0 HUP INT TERM
-printf 'Installed Paraelio in the application menu.\n'
+printf 'Installed Paraelio Music in the application menu.\n'
