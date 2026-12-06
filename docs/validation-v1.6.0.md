@@ -61,9 +61,10 @@ python3 -m unittest discover -s tests -p test_publish_release.py -v
 
 ## Release candidate staging run
 
-After the v1.6.0 preparation merged into `main`, the release workflow was
-dispatched without a tag. The build job completed; the publish job was skipped
-because no tag was present, so nothing was published.
+Before publication, the release workflow was dispatched without a tag. The
+build job completed; the publish job was skipped because no tag was present, so
+nothing was published. This staging archive was superseded by the final
+published artifact described below.
 
 - Run: `https://github.com/Paraelio/music-player/actions/runs/47668955265`.
 - Build job: success in 3m40s.
@@ -82,6 +83,29 @@ because no tag was present, so nothing was published.
 - `update.json` was not generated because publication was skipped. Schema 1
   manifest generation and three-asset publication are covered by the publisher
   suite.
+
+## Published release
+
+The maintainer authorized the v1.6.0 release on 2026-12-06. The annotated tag
+was created from `main` at `7f08d25` and pushed; the release workflow then
+built, verified and published it.
+
+- Release: `https://github.com/Paraelio/music-player/releases/tag/v1.6.0`.
+- Run: `https://github.com/Paraelio/music-player/actions/runs/47670999138`.
+- Build and publish jobs: both successful.
+- Assets: `paraelio-1.6.0-linux-x86_64.tar.gz` (143,796,663 bytes),
+  `paraelio-1.6.0-linux-x86_64.tar.gz.sha256` and `update.json`.
+- Archive SHA-256:
+  `0598ca286df73ead176d3793373ddedb66e8095c38b7782effad192ff4a0eff0`.
+- The downloaded `.sha256` file matched the archive.
+- `update.json` is schema 1, version `1.6.0`, platform `linux-x86_64`, with
+  archive and checksum sizes matching the published assets.
+- `releases/latest/download/update.json` resolves to the tagged manifest.
+- A live updater probe reports `state=available candidate=1.6.0`.
+- The published archive's `install.sh --update` upgraded a real 1.5.3
+  installation to `Paraelio 1.6.0`; `--version` and `--update-probe` both
+  report `Paraelio 1.6.0`, seeded profile files were unchanged, exactly one
+  desktop entry remained and no staging directory was left behind.
 
 ## Coverage
 
@@ -112,9 +136,9 @@ because no tag was present, so nothing was published.
   rendering are covered by the CTest suites.
 - The live MPRIS D-Bus interface was not exercised locally. The frontend does
   not own MPRIS; its backend configuration survives migration unchanged.
-- The release workflow was run in `workflow_dispatch` mode without a tag.
-  Publication, upload of `update.json` and the production tag flow remain
-  pending explicit maintainer approval.
+- The physical desktop-menu launch remains unverified. The release workflow's
+  Xvfb/D-Bus packaged smoke tests and the offscreen CTest suites are the
+  available automated substitutes.
 - The actual legacy artifact check is opt-in through
   `PARAELIO_LEGACY_ARCHIVE`; it is skipped in environments without the
   published archive.
