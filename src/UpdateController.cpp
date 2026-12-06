@@ -2,6 +2,7 @@
 #include "BackendExtraction.h"
 #include "UpdateInstall.h"
 #include "UpdatePackage.h"
+#include "UpdateRepository.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -14,8 +15,6 @@
 #include <QTimer>
 
 namespace {
-const QUrl LatestRelease("https://github.com/Caetanoag/paraelio/releases/latest/download/update.json");
-const QString ReleaseRoot("https://github.com/Caetanoag/paraelio/releases/");
 constexpr qint64 MetadataLimit = 16 * 1024;
 
 bool secureUrl(const QUrl &url)
@@ -96,25 +95,21 @@ void UpdateController::check()
     reset();
     m_message.clear();
     m_candidate.clear();
-    m_releaseUrl = QUrl(ReleaseRoot);
+    m_releaseUrl = QUrl(UpdateRepository::releaseRoot());
     m_checksumUrl.clear();
     m_archiveUrl.clear();
     m_archiveSize = 0;
     setState("checking");
-    request(LatestRelease, Step::Metadata);
+    request(UpdateRepository::latestManifest(), Step::Metadata);
 }
 
 void UpdateController::request(const QUrl &url, Step step, int redirects)
 {
     const auto host = url.host();
-    const auto expected = step == Step::Metadata ? LatestRelease
+    const auto expected = step == Step::Metadata ? UpdateRepository::latestManifest()
         : step == Step::Archive ? m_archiveUrl : m_checksumUrl;
-    const bool assetHost = host == "release-assets.githubusercontent.com"
-        || host == "objects.githubusercontent.com";
-    const bool taggedManifest = step == Step::Metadata && host == "github.com"
-        && url.path().startsWith("/Caetanoag/paraelio/releases/download/v")
-        && url.path().endsWith("/update.json")
-        && !url.hasQuery();
+    const bool assetHost = UpdateRepository::isAssetHost(host);
+    const bool taggedManifest = step == Step::Metadata && UpdateRepository::isTaggedManifest(url);
     if (!secureUrl(url) || redirects > 4
         || (redirects == 0 ? url != expected
             : url != expected && !assetHost && !taggedManifest)) {
@@ -221,19 +216,18 @@ void UpdateController::parseRelease()
     }
     m_candidate = version;
     const auto tag = "v" + version;
-    m_releaseUrl = QUrl(ReleaseRoot + "tag/" + tag);
+    m_releaseUrl = UpdateRepository::releaseTag(tag);
     if (!isNewerUpdateVersion(m_candidate, current())) {
         setState("current");
         return;
     }
-    const auto filename = "paraelio-" + version + "-linux-x86_64.tar.gz";
     const auto size = manifest.value("archive_size").toInteger();
     const auto checksumSize = manifest.value("checksum_size").toInteger();
     if (manifest.value("platform").toString() == "linux-x86_64"
         && size > 0 && size <= MaxUpdateArchiveSize
         && checksumSize > 0 && checksumSize <= 512) {
-        m_archiveUrl = QUrl(ReleaseRoot + "download/" + tag + "/" + filename);
-        m_checksumUrl = QUrl(ReleaseRoot + "download/" + tag + "/" + filename + ".sha256");
+        m_archiveUrl = UpdateRepository::archive(tag, version);
+        m_checksumUrl = UpdateRepository::checksum(tag, version);
         m_archiveSize = size;
     }
     if (m_eligibility != UpdateEligibility::Eligible) {

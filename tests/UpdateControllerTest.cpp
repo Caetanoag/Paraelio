@@ -1,6 +1,7 @@
 #include "UpdateController.h"
 #include "UpdateInstall.h"
 #include "UpdatePackage.h"
+#include "UpdateRepository.h"
 
 #include <QDir>
 #include <QFile>
@@ -146,7 +147,7 @@ private slots:
         updates.check();
         QTRY_COMPARE(updates.state(), "available");
         QCOMPARE(updates.candidate(), "1.10.0");
-        QCOMPARE(network.requests.constFirst(), QUrl("https://github.com/Caetanoag/paraelio/releases/latest/download/update.json"));
+        QCOMPARE(network.requests.constFirst(), UpdateRepository::latestManifest());
 
         network.body = release("1.4.0");
         updates.check();

@@ -10,7 +10,7 @@ if(Qt6_VERSION VERSION_GREATER_EQUAL 6.8)
 endif()
 
 find_package(LibArchive REQUIRED)
-add_library(paraelio_update_files STATIC src/UpdateInstall.cpp src/UpdatePackage.cpp)
+add_library(paraelio_update_files STATIC src/UpdateInstall.cpp src/UpdatePackage.cpp src/UpdateRepository.h)
 target_compile_features(paraelio_update_files PUBLIC cxx_std_17)
 target_link_libraries(paraelio_update_files PUBLIC Qt6::Core PRIVATE LibArchive::LibArchive)
 
