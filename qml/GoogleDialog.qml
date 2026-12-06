@@ -39,10 +39,10 @@ Dialog {
 
     function statusText(): string {
         switch (google.state) {
-        case "offline": return qsTr("Aguardando o Muse Backend.")
+        case "offline": return qsTr("Aguardando o Paraelio Backend.")
         case "loading": return qsTr("Verificando a conexão Google…")
-        case "unsupported": return qsTr("Atualize o Muse Backend para conectar o Google.")
-        case "unconfigured": return qsTr("Configure um cliente Desktop do Google Cloud no Muse Backend.")
+        case "unsupported": return qsTr("Atualize o Paraelio Backend para conectar o Google.")
+        case "unconfigured": return qsTr("Configure um cliente Desktop do Google Cloud no Paraelio Backend.")
         case "awaiting_browser": return qsTr("Conclua o consentimento no navegador.")
         case "exchanging": return qsTr("Finalizando a conexão Google…")
         case "denied": return qsTr("O acesso às playlists foi recusado.")
