@@ -430,6 +430,28 @@ private slots:
         QCOMPARE(manual.releaseUrl().host(), "github.com");
     }
 
+    void rejectsIncompatiblePlatformAndMalformedManifest()
+    {
+        QCoreApplication::setApplicationVersion("1.5.0");
+        Releases network;
+        UpdateController updates(UpdateEligibility::Eligible, &network);
+        network.body = QJsonDocument(QJsonObject{
+            {"schema", 1}, {"version", "1.6.0"}, {"platform", "linux-arm64"},
+            {"archive_size", 150}, {"checksum_size", 150}
+        }).toJson();
+        updates.check();
+        QTRY_COMPARE(updates.state(), "incompatible");
+        QVERIFY(!updates.message().isEmpty());
+        QCOMPARE(network.requests.size(), 1);
+
+        network.body = QJsonDocument(QJsonObject{
+            {"schema", 2}, {"version", "1.6.0"}, {"platform", "linux-x86_64"},
+            {"archive_size", 150}, {"checksum_size", 150}
+        }).toJson();
+        updates.check();
+        QTRY_COMPARE(updates.state(), "error");
+    }
+
     void reportsDistinctIneligibilityReasons()
     {
         QCoreApplication::setApplicationVersion("1.4.0");

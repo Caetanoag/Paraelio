@@ -18,6 +18,7 @@ import unittest
 
 
 HELPER = os.environ.get("PARAELIO_TEST_UPDATER")
+LEGACY_ARCHIVE = os.environ.get("PARAELIO_LEGACY_ARCHIVE")
 SOURCE = Path(__file__).resolve().parents[1]
 
 
@@ -152,9 +153,11 @@ class UpdateInstallerTest(unittest.TestCase):
 
         profile = {
             self.root / "config/muse-backend/auth.json": "auth\n",
+            self.root / "config/muse-backend/settings.json": '{"mpris": {"enabled": true}}\n',
             self.root / "state/muse-backend/session.json": "session\n",
             self.root / "cache/muse-backend/audio/track.bin": "audio\n",
             self.data / "muse-backend/downloads/track.ogg": "download\n",
+            self.data / "muse-backend/playlists/library.json": '{"playlists": []}\n',
             self.root / "config/paraelio/settings.ini": "[appearance]\nusePywal=true\n",
         }
         for path, contents in profile.items():
@@ -184,6 +187,49 @@ class UpdateInstallerTest(unittest.TestCase):
             self.run_command(release / "install.sh", "--update")
             self.assertEqual(self.installed_version(), f"Paraelio {version}")
 
+        for path, contents in profile.items():
+            self.assertEqual(path.read_text(), contents)
+        self.assertEqual(len(list((self.data / "applications").glob("paraelio.desktop"))), 1)
+        self.assertEqual(len(list((self.data / "icons/hicolor/scalable/apps").glob("paraelio.png"))), 1)
+        self.assertEqual(list(self.data.glob(".paraelio-update-*")), [])
+
+    @unittest.skipUnless(LEGACY_ARCHIVE, "requires the published legacy archive")
+    def test_published_legacy_artifact_upgrades_in_place(self):
+        published = self.root / "published-1.5.3"
+        published.mkdir()
+        with tarfile.open(LEGACY_ARCHIVE) as archive:
+            archive.extractall(published)
+        legacy = published / "paraelio-linux"
+        self.env["QT_QPA_PLATFORM"] = "offscreen"
+
+        reported = self.run_command(legacy / "bin/paraelio", "--version").stdout.strip()
+        probed = self.run_command(legacy / "bin/paraelio", "--update-probe").stdout.strip()
+        self.assertEqual(reported, "Paraelio 1.5.3")
+        self.assertEqual(probed, reported)
+
+        recovery = self.root / "published-data"
+        self.env["XDG_DATA_HOME"] = str(recovery)
+        self.data = recovery
+        self.installation = recovery / "paraelio-installation"
+        self.run_command(legacy / "install.sh")
+        self.assertEqual(self.installed_version(), "Paraelio 1.5.3")
+
+        profile = {
+            self.root / "config/muse-backend/auth.json": "auth\n",
+            self.root / "config/muse-backend/settings.json": '{"mpris": {"enabled": true}}\n',
+            self.root / "state/muse-backend/session.json": "session\n",
+            self.root / "cache/muse-backend/audio/track.bin": "audio\n",
+            self.data / "muse-backend/downloads/track.ogg": "download\n",
+            self.data / "muse-backend/playlists/library.json": '{"playlists": []}\n',
+            self.root / "config/paraelio/settings.ini": "[appearance]\nusePywal=true\n",
+        }
+        for path, contents in profile.items():
+            self.write(path, contents)
+
+        candidate = self.root / "published-upgrade"
+        self.bundle(candidate, "1.6.0")
+        self.run_command(candidate / "install.sh", "--update")
+        self.assertEqual(self.installed_version(), "Paraelio 1.6.0")
         for path, contents in profile.items():
             self.assertEqual(path.read_text(), contents)
         self.assertEqual(len(list((self.data / "applications").glob("paraelio.desktop"))), 1)
@@ -325,6 +371,21 @@ class UpdateInstallerTest(unittest.TestCase):
         self.assertIn("contains a link", result.stderr)
         _, result = self.prepare(candidate, "1.5.0", check=False)
         self.assertIn("build information", result.stderr)
+        self.assertEqual(self.installed_version(), "Paraelio 1.3.0")
+
+    def test_rejects_malformed_archive(self):
+        candidate = self.root / "new"
+        self.bundle(candidate, "1.4.0")
+        stage = Path(tempfile.mkdtemp(dir=self.data, prefix=".paraelio-update-"))
+        archive = stage / "download.tar.gz"
+        archive.write_bytes(b"not a gzip archive")
+        digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+        (stage / "download.sha256").write_text(
+            f"{digest}  paraelio-1.4.0-linux-x86_64.tar.gz\n"
+        )
+        result = self.run_command(HELPER, "prepare", stage, "1.4.0", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("release archive", result.stderr)
         self.assertEqual(self.installed_version(), "Paraelio 1.3.0")
 
     def test_rejects_occupied_runtime_lock(self):
