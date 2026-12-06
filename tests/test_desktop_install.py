@@ -81,7 +81,11 @@ class DesktopInstallTest(unittest.TestCase):
         self.assertEqual(desktop_entry.resolve(), installed / "paraelio.desktop")
         self.assertEqual(icon.resolve(), installed / "paraelio.png")
         self.assertEqual(icon.read_bytes(), (SOURCE / "assets/paraelio.png").read_bytes())
-        self.assertIn("Icon=paraelio\n", desktop_entry.read_text())
+        entry = desktop_entry.read_text()
+        self.assertIn("Name=Paraelio Music\n", entry)
+        self.assertIn("Icon=paraelio\n", entry)
+        self.assertIn("StartupWMClass=Paraelio\n", entry)
+        self.assertIn("paraelio-installation/bin/paraelio", entry)
 
         self.archive.rename(self.archive.with_name("moved package"))
         self.run_installer(installed / "install.sh", "--uninstall")
