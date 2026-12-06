@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Removed
+
+- Remove the optional Google Desktop OAuth connection and its YouTube Data
+  API playlist browser from the account dialog. Playlists remain available
+  through the authenticated YouTube Music library, and no Google Cloud
+  configuration is required.
+
 ## [1.6.1]
 
 This release updates the interface to call the playback service **Paraelio
@@ -31,7 +38,6 @@ Backend**, while preserving the existing runtime contract.
 - Built the test configuration with
   `cmake --build build/tests --parallel 2`.
 - Ran `ctest --test-dir build/tests --output-on-failure`: 11/11 tests passed.
-
 ## [1.6.0]
 
 Paraelio Music is the new name of Paraelio. This release changes the

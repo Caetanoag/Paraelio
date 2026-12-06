@@ -1,7 +1,6 @@
 #include "PlayerController.h"
 #include "BackendExtraction.h"
 
-#include <QDesktopServices>
 #include <QJsonDocument>
 #include <QStringList>
 #include <algorithm>
@@ -162,9 +161,6 @@ PlayerController::PlayerController(const QString &socketPath, const QString &bac
           else
               m_client.request(command, args, std::move(callback));
       }, [this] { return restartManagedBackend(); }),
-      m_google([this](const QString &command, const QJsonObject &args, SocketClient::Callback callback) {
-          m_client.request(command, args, std::move(callback), 35000);
-      }, [](const QUrl &url) { return QDesktopServices::openUrl(url); }),
       m_downloads([this](const QString &command, const QJsonObject &args, SocketClient::Callback callback) {
           m_client.request(command, args, std::move(callback), 15000);
       }),
@@ -375,7 +371,6 @@ void PlayerController::poll()
             m_instance = instance;
             m_revision = revision;
             m_downloads.refresh();
-            m_google.refresh();
             refreshSnapshots(newInstance || m_queueVisible);
         } else {
             poll();
@@ -448,7 +443,6 @@ void PlayerController::snapshotReady()
         emit connectionChanged();
         m_account.setConnected(true);
         m_downloads.setConnected(true);
-        m_google.setConnected(true);
         if (m_section != "now")
             refreshBrowser();
     }
@@ -492,7 +486,6 @@ void PlayerController::reconnect(const QString &error, bool retryRequired)
     }
     m_account.setConnected(false);
     m_downloads.setConnected(false);
-    m_google.setConnected(false);
     emit connectionChanged();
     if (!m_retryRequired) {
         m_retry.start(m_backoffMs);
