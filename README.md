@@ -19,7 +19,7 @@ A desktop music experience built with C++ and Qt Quick, featuring artwork-driven
 
 ## Overview
 
-Paraelio brings YouTube Music to the Linux desktop through a native Qt Quick interface. Its design originates from the Muse Quickshell overlay, combining circular album artwork, radial playback progress, a blurred backdrop and colors derived from the current track.
+Paraelio brings YouTube Music to the Linux desktop through a native Qt Quick interface. The interface combines circular album artwork, radial playback progress, a blurred backdrop and colors derived from the current track.
 
 The application separates the graphical interface from playback and account management through Muse Backend, a dedicated service responsible for music playback, authentication, library access and session persistence.
 
@@ -148,6 +148,6 @@ packaged validation and the release checklist.
 
 ## Acknowledgments
 
-Paraelio's visual design is derived from the Muse Quickshell overlay. The project uses Qt Quick and Muse Backend with libmpv for playback.
+The project uses Qt Quick and Muse Backend with libmpv for playback.
 
 Paraelio is an independent project and is not affiliated with YouTube or Google.
