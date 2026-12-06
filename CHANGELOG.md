@@ -2,6 +2,31 @@
 
 ## [Unreleased]
 
+## [1.6.0]
+
+### Changed
+
+- Rename the product to Paraelio Music in the interface, desktop launcher,
+  release metadata and documentation. Internal executable, installation,
+  desktop-file, QML module and backend identifiers remain unchanged, and
+  existing settings, accounts, sessions, playlists, downloads and cache are
+  preserved.
+- Use the canonical `Paraelio/music-player` release endpoints and validate
+  redirects against the repository path, GitHub asset hosts, HTTPS and the
+  redirect limit. Update discovery is fixed for 1.6.0 and later clients.
+- Publish releases as Paraelio Music while keeping the legacy-compatible
+  `paraelio-<version>-linux-x86_64.tar.gz` archive, schema 1 manifest and
+  `Paraelio <version>` CLI output.
+- Provide a verified in-place manual upgrade from 1.5.3 through the release
+  archive's `install.sh --update` path, without uninstalling. Automatic
+  discovery from 1.5.3 remains unavailable because the legacy updater rejects
+  the transferred-repository redirect.
+
+### Added
+
+- Add migration validation coverage for the published 1.5.3 archive,
+  incompatible platforms, malformed manifests and malformed archives.
+
 ## [1.5.3]
 
 ### Changed
