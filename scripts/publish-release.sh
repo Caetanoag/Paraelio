@@ -61,8 +61,15 @@ $notes
 ## Install or update
 
 Download the Linux x86_64 archive and its SHA-256 file from this release, then
-verify and extract it. New installations run \`./paraelio-linux/install.sh\`;
-per-user desktop installations can update from **Preferences → Check for updates**.
+verify and extract it. New installations run \`./paraelio-linux/install.sh\`.
+To upgrade an existing installation in place, run
+\`./paraelio-linux/install.sh --update\`; do not uninstall first. Per-user
+desktop installations updated through the in-app updater can also use
+**Preferences → Check for updates**.
+
+Paraelio 1.5.3 installations cannot discover this release automatically after
+the repository transfer. Use the manual \`--update\` command above; accounts,
+settings, history, downloads and cache are preserved.
 EOF
 )
 
@@ -75,7 +82,7 @@ jq -n --arg version "${tag#v}" \
 
 if [[ $release == null ]]; then
     gh release create "$tag" --repo "$repository" --verify-tag --draft \
-        --title "Paraelio $tag" --notes "$body"
+        --title "Paraelio Music $tag" --notes "$body"
     # GitHub may not list a newly created draft immediately.
     for delay in 0 1 2 4; do
         if (( delay > 0 )); then sleep "$delay"; fi

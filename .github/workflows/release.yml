@@ -1,4 +1,4 @@
-name: Build and release Paraelio
+name: Build and release Paraelio Music
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
       tag: ${{ steps.ref.outputs.tag }}
       paraelio_sha: ${{ steps.ref.outputs.sha }}
     steps:
-      - name: Check out Paraelio
+      - name: Check out Paraelio Music
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           path: paraelio
@@ -177,7 +177,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Check out the validated Paraelio source
+      - name: Check out the validated Paraelio Music source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ needs.build.outputs.paraelio_sha }}

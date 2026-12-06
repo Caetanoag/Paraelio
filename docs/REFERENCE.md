@@ -1,5 +1,5 @@
-# Paraelio
-Paraelio is a Linux desktop player for YouTube Music. Browse personalized
+# Paraelio Music
+Paraelio Music is a Linux desktop player for YouTube Music. Browse personalized
 recommendations, search for tracks and collections, and manage the playback
 queue. `muse-backend` handles playback, authentication, library access, and
 session persistence.
@@ -13,24 +13,32 @@ regular user. Use the filename of your download in the first command.
 tar -xzf paraelio-0.1.0-linux-x86_64.tar.gz
 ./paraelio-linux/install.sh
 ```
-Open **Paraelio** from the application menu. The installer registers the
-launcher and its icon and copies Paraelio, the bundled backend, and its
+Open **Paraelio Music** from the application menu. The installer registers the
+launcher and its icon and copies Paraelio Music, the bundled backend, and its
 license into `paraelio-installation/` under your XDG data directory. It
 uses the `XDG_DATA_HOME` of your desktop session, or `~/.local/share` by
 default. The extracted archive can be removed after installation.
 If you need to set up an account, run the packaged backend's `setup` command
-before opening Paraelio.
+before opening Paraelio Music.
 ```sh
 "$HOME/.local/share/paraelio-installation/bin/paraelio-runtime/muse-backend" setup
 ```
-To uninstall, close Paraelio and run the installed copy of the installer.
+To uninstall, close Paraelio Music and run the installed copy of the installer.
 ```sh
 "$HOME/.local/share/paraelio-installation/install.sh" --uninstall
 ```
 If your desktop session sets `XDG_DATA_HOME`, use that directory in place of
-`$HOME/.local/share` in these commands. To replace an older archive
-installation, uninstall it first, then install the new archive. Removal
-preserves account settings, sessions, history, and cache.
+`$HOME/.local/share` in these commands.
+
+To upgrade an existing installation in place, extract the newer archive and run
+`./paraelio-linux/install.sh --update`. Do not uninstall first. The updater
+validates the bundle, replaces the managed installation atomically and restores
+the previous version if the new build fails its startup check. Paraelio 1.5.3
+cannot discover releases after the repository transfer to
+`Paraelio/music-player`; use the same `--update` command for that manual
+recovery. Accounts, settings, history, downloads and cache are preserved.
+
+Removal preserves account settings, sessions, history, downloads and cache.
 The installer needs a shell and GNU coreutils. Install a Qt runtime at least
 as recent as the Qt version used to build the archive, with the QML modules
 listed under [Build](#build) and the Qt platform plugin for your Wayland or
@@ -76,7 +84,7 @@ backend executable and its license.
 The target system needs the Qt runtime modules listed under [Build](#build)
 and the system `libmpv` shared library. Build both executables for the target
 architecture and a compatible Linux distribution.
-From the checkout, extract the archive and launch Paraelio. Run `setup`
+From the checkout, extract the archive and launch Paraelio Music. Run `setup`
 first if you need to sign in. The backend uses its usual XDG locations for
 account and session files.
 ```sh
@@ -90,14 +98,14 @@ The [release workflow](.github/workflows/release.yml) builds on an Ubuntu
 its `main` once at build time. The archive records both source commits and
 versions in `paraelio-linux/build-info.json`. The target system provides
 Qt and `libmpv` as described under [Package for Linux](#package-for-linux).
-Set up the `release-build` GitHub Actions environment in the Paraelio
+Set up the `release-build` GitHub Actions environment in the Paraelio Music
 repository. Allow `main` and version tags from trusted maintainers. Add
 `MUSE_BACKEND_READ_TOKEN` as an environment secret with read-only Contents
-access to `Caetanoag/muse-backend`. The publishing job uses the Paraelio
+access to `Caetanoag/muse-backend`. The publishing job uses the Paraelio Music
 workflow token with Contents write access.
-Run **Build and release Paraelio** manually on `main` to build and test
-the archive as a workflow artifact. For a release, set the Paraelio
-version in `CMakeLists.txt` and `src/main.cpp`, then push the corresponding
+Run **Build and release Paraelio Music** manually on `main` to build and test
+the archive as a workflow artifact. For a release, set the Paraelio Music
+version in `CMakeLists.txt`, then push the corresponding
 `vMAJOR.MINOR.PATCH` tag on a commit in `main`. Selecting that tag in a
 manual run also builds and publishes its release. A retry replaces the
 assets of an incomplete workflow draft as a pair. Published releases keep
@@ -156,18 +164,18 @@ explains why and leaves the choice to the user.
 Account lookups and setup requests use the backend's typed error codes when
 available. Older backends keep the previous behavior: a static browser list and
 generic error messages. Sign in to YouTube Music in the selected browser, then
-return to Paraelio to search for the account.
+return to Paraelio Music to search for the account.
 
 ## Run
-The packaged Paraelio reuses a backend listening on the default socket. If
-the socket is missing or refuses the first connection, Paraelio starts the
-bundled backend. Closing the window gives a backend started by Paraelio up
+The packaged Paraelio Music reuses a backend listening on the default socket. If
+the socket is missing or refuses the first connection, Paraelio Music starts the
+bundled backend. Closing the window gives a backend started by Paraelio Music up
 to 10 seconds to shut down and save the session. An already running service
-continues running after Paraelio closes.
+continues running after Paraelio Music closes.
 For a development build with an empty `MUSE_BACKEND_DIR`, set up your account
 with `muse-backend setup` if needed. Start `muse-backend serve` in one terminal
 and run `./build/paraelio` in another.
-Paraelio uses `$XDG_RUNTIME_DIR/muse-backend.sock` by default. If
+Paraelio Music uses `$XDG_RUNTIME_DIR/muse-backend.sock` by default. If
 `XDG_RUNTIME_DIR` is unset, it uses
 `$XDG_CONFIG_HOME/muse-backend/muse-backend.sock`, with `~/.config` as the
 default configuration base. Pass `--socket /path/to/muse-backend.sock` to use
@@ -189,4 +197,4 @@ tracks. A failed or empty radio lookup leaves playback and the queue in place.
 These actions require a backend with the `home` and `radio` IPC commands.
 See the [changelog](CHANGELOG.md) for user-visible changes and the
 [backend IPC reference](https\://github.com/Caetanoag/muse-backend/blob/main/API.md)
-for the protocol used by Paraelio.
+for the protocol used by Paraelio Music.

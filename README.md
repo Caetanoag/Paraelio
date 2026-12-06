@@ -1,25 +1,25 @@
 <div align="center">
 
-# Paraelio
+# Paraelio Music
 
 **A native YouTube Music player for Linux.**
 
 A desktop music experience built with C++ and Qt Quick, featuring artwork-driven visuals, personalized discovery and keyboard-friendly playback controls.
 
-[![Release](https://img.shields.io/github/v/release/Caetanoag/paraelio?style=flat-square)](https://github.com/Caetanoag/paraelio/releases/latest)
+[![Release](https://img.shields.io/github/v/release/Paraelio/music-player?style=flat-square)](https://github.com/Paraelio/music-player/releases/latest)
 ![Linux](https://img.shields.io/badge/platform-Linux-555?style=flat-square)
 ![C++](https://img.shields.io/badge/C%2B%2B-17-555?style=flat-square)
 ![Qt](https://img.shields.io/badge/Qt-6.7%2B-555?style=flat-square)
 
-[Download](https://github.com/Caetanoag/paraelio/releases/latest) · [Features](#features) · [Getting started](#getting-started) · [Architecture](#architecture) · [Development](#development)
+[Download](https://github.com/Paraelio/music-player/releases/latest) · [Features](#features) · [Getting started](#getting-started) · [Architecture](#architecture) · [Development](#development)
 
-<img src="assets/player.png" alt="Paraelio player" width="850">
+<img src="assets/player.png" alt="Paraelio Music player" width="850">
 
 </div>
 
 ## Overview
 
-Paraelio brings YouTube Music to the Linux desktop through a native Qt Quick interface. The interface combines circular album artwork, radial playback progress, a blurred backdrop and colors derived from the current track.
+Paraelio Music brings YouTube Music to the Linux desktop through a native Qt Quick interface. The interface combines circular album artwork, radial playback progress, a blurred backdrop and colors derived from the current track.
 
 The application separates the graphical interface from playback and account management through Muse Backend, a dedicated service responsible for music playback, authentication, library access and session persistence.
 
@@ -44,13 +44,26 @@ The application separates the graphical interface from playback and account mana
 
 ### Download
 
-Paraelio was previously known as QuickMusic. Existing installations
-must be uninstalled using their original installer before installing Paraelio.
-Frontend appearance preferences use a new configuration directory; the Muse
-Backend account and library data are unchanged. Old builds
-cannot install Paraelio through the in-app updater.
+Paraelio Music is the new name of Paraelio. Existing Paraelio 1.5.3
+installations cannot discover this release through the in-app updater because
+the project moved to `Paraelio/music-player`. Upgrade in place without
+uninstalling:
 
-Download the Linux x86_64 archive and its checksum from [GitHub Releases](https://github.com/Caetanoag/paraelio/releases/latest).
+```sh
+tar -xzf <archive>
+./paraelio-linux/install.sh --update
+```
+
+The installer replaces the managed installation, preserves account, session,
+history, download and appearance data, and restores the previous version if the
+new build fails its startup check. Versions from 1.6.0 onward can also update
+from **Preferences → Check for updates**.
+
+Paraelio Music was previously named Paraelio, which in turn replaced QuickMusic.
+QuickMusic installations must still be uninstalled with their original installer
+before installing Paraelio Music.
+
+Download the Linux x86_64 archive and its checksum from [GitHub Releases](https://github.com/Paraelio/music-player/releases/latest).
 
 Extract the archive and run the included installer as your regular user. Replace `<archive>` with the downloaded filename.
 
@@ -59,7 +72,7 @@ tar -xzf <archive>
 ./paraelio-linux/install.sh
 ```
 
-Open **Paraelio** from your application menu. The installer includes the backend and registers the desktop launcher.
+Open **Paraelio Music** from your application menu. The installer includes the backend and registers the desktop launcher.
 
 ### Account setup
 
@@ -69,11 +82,11 @@ If account setup is required, run the bundled backend before opening the player:
 "${XDG_DATA_HOME:-$HOME/.local/share}/paraelio-installation/bin/paraelio-runtime/muse-backend" setup
 ```
 
-You can also connect an account from Paraelio's account dialog. It lists the
+You can also connect an account from Paraelio Music's account dialog. It lists the
 browsers supported by the running backend, marks the ones detected on this
 system, and pre-selects the desktop's default browser. Flatpak browsers are
 launched with `flatpak run`. Sign in to YouTube Music in the browser, then
-return to Paraelio and search for the account.
+return to Paraelio Music and search for the account.
 
 ### Runtime requirements
 
@@ -85,13 +98,15 @@ Archive installation and removal were tested on Arch Linux x86_64 with Qt 6.12.0
 
 ### Uninstall
 
-Close Paraelio and run:
+Close Paraelio Music and run:
 
 ```sh
 "${XDG_DATA_HOME:-$HOME/.local/share}/paraelio-installation/install.sh" --uninstall
 ```
 
-Account settings, sessions, history and cache are preserved. Uninstall an older archive installation before installing a replacement.
+Account settings, sessions, history, downloads and cache are preserved. Use
+`install.sh --update` from a newer archive to upgrade an existing installation;
+do not uninstall first.
 
 ## Keyboard shortcuts
 
@@ -109,13 +124,13 @@ Account settings, sessions, history and cache are preserved. Uninstall an older 
 
 ```mermaid
 flowchart TD
-    UI[Paraelio · C++ / Qt Quick] <-->|Unix socket IPC| Backend[Muse Backend]
+    UI[Paraelio Music · C++ / Qt Quick] <-->|Unix socket IPC| Backend[Muse Backend]
     Backend --> Music[YouTube Music]
     Backend --> MPV[libmpv]
     Backend --> State[Account and session state]
 ```
 
-Paraelio is the presentation layer. Muse Backend handles playback, authentication, library operations and persistent sessions. The two processes communicate over a local Unix socket.
+Paraelio Music is the presentation layer. Muse Backend handles playback, authentication, library operations and persistent sessions. The two processes communicate over a local Unix socket.
 
 The packaged player automatically starts its bundled backend when necessary, reconnects when the selected socket becomes available and leaves an independently running backend untouched when the window closes.
 
@@ -144,10 +159,10 @@ packaged validation and the release checklist.
 - [Testing guide](docs/TESTING.md) — local tests and release validation.
 - [Technical reference](docs/REFERENCE.md) — installation, packaging, runtime configuration and release workflows.
 - [Changelog](CHANGELOG.md) — user-visible changes.
-- [Releases](https://github.com/Caetanoag/paraelio/releases) — downloadable builds.
+- [Releases](https://github.com/Paraelio/music-player/releases) — downloadable builds.
 
 ## Acknowledgments
 
 The project uses Qt Quick and Muse Backend with libmpv for playback.
 
-Paraelio is an independent project and is not affiliated with YouTube or Google.
+Paraelio Music is an independent project and is not affiliated with YouTube or Google.

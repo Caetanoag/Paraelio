@@ -106,7 +106,7 @@ PARAELIO_TEST_UPDATER="$PWD/build/paraelio-linux/bin/paraelio-updater" \
 ```
 
 Adjust the path to your extracted package. The release workflow also runs
-the packaged backend integration tests and the Paraelio startup smoke
+the packaged backend integration tests and the Paraelio Music startup smoke
 test under Xvfb and D-Bus.
 
 ## Release checklist
