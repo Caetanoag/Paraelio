@@ -55,5 +55,5 @@ jq -n --arg app_sha "$paraelio_sha" --arg app_version "$version" \
 archive="paraelio-$version-linux-x86_64.tar.gz"
 tar -czf "$output_dir/$archive" -C "$work_dir" paraelio-linux
 (cd -- "$output_dir" && sha256sum "$archive" > "$archive.sha256")
-printf 'Packaged Paraelio %s (%s) with Muse Backend %s (%s).\n' \
+printf 'Packaged Paraelio Music %s (%s) with Muse Backend %s (%s).\n' \
     "$version" "$paraelio_sha" "$backend_version" "$backend_sha"

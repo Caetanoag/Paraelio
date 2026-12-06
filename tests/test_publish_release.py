@@ -49,6 +49,7 @@ class PublishReleaseTest(unittest.TestCase):
                     "id": 1,
                     "draft": True,
                     "tag_name": args[2],
+                    "title": args[args.index("--title") + 1],
                     "body": args[args.index("--notes") + 1],
                     "assets": [],
                 }
@@ -165,11 +166,15 @@ class PublishReleaseTest(unittest.TestCase):
     def test_release_body_uses_the_version_changelog(self):
         result = self.publish()
         self.assertEqual(result.returncode, 0, result.stderr)
-        body = json.loads(self.state.read_text())["body"]
+        release = json.loads(self.state.read_text())
+        self.assertEqual(release["title"], "Paraelio Music v0.1.0")
+        body = release["body"]
         self.assertIn(MARKER, body)
         self.assertIn("Example change.", body)
         self.assertNotIn("Older change.", body)
         self.assertIn("Install or update", body)
+        self.assertIn("./paraelio-linux/install.sh --update", body)
+        self.assertIn("Paraelio 1.5.3", body)
 
     def test_rejects_a_missing_changelog_section(self):
         self.changelog.write_text("# Changelog\n\n## [0.0.9]\n\n- Older change.\n")
