@@ -215,7 +215,7 @@ PlayerController::PlayerController(const QString &socketPath, const QString &bac
         if (m_shuttingDown)
             emit shutdownFinished();
         else
-            reconnect(tr("Falha ao iniciar o muse-backend incluído."));
+            reconnect(tr("Falha ao iniciar o paraelio-backend incluído."));
     });
     connect(&m_backend, &QProcess::finished, this, [this](int exitCode, QProcess::ExitStatus status) {
         m_backendStartup.stop();
@@ -228,9 +228,9 @@ PlayerController::PlayerController(const QString &socketPath, const QString &bac
             m_retry.stop();
             poll();
         } else if (status == QProcess::NormalExit && exitCode != 0 && backendExtractionFailed(diagnostic)) {
-            reconnect(tr("O cache para extrair o muse-backend está indisponível ou sem espaço."), true);
+            reconnect(tr("O cache para extrair o paraelio-backend está indisponível ou sem espaço."), true);
         } else if (!m_retryRequired)
-            reconnect(tr("O muse-backend incluído foi encerrado. Reconectando…"));
+            reconnect(tr("O paraelio-backend incluído foi encerrado. Reconectando…"));
     });
 }
 
@@ -285,7 +285,7 @@ bool PlayerController::restartManagedBackend()
     m_restartingBackend = true;
     m_backendStarts = 0;
     m_backoffMs = InitialBackoff;
-    reconnect(tr("Reiniciando o muse-backend incluído…"));
+    reconnect(tr("Reiniciando o paraelio-backend incluído…"));
     stopManagedBackend();
     return true;
 }
@@ -302,7 +302,7 @@ void PlayerController::incompatibleBackend()
     if (m_backend.state() == QProcess::NotRunning)
         m_externalBackend = true;
     m_backendStartup.stop();
-    reconnect(tr("Resposta incompatível. Atualize o muse-backend ou selecione um socket compatível e tente novamente."),
+    reconnect(tr("Resposta incompatível. Atualize o paraelio-backend ou selecione um socket compatível e tente novamente."),
               true);
 }
 
@@ -325,15 +325,15 @@ void PlayerController::poll()
             } else if (reply.failure == Reply::Unavailable && !m_backendPath.isEmpty()
                        && !m_externalBackend && m_backend.state() == QProcess::NotRunning) {
                 if (m_backendStarts >= MaxBackendStarts) {
-                    reconnect(tr("O muse-backend incluído não ficou disponível após várias tentativas."), true);
+                    reconnect(tr("O paraelio-backend incluído não ficou disponível após várias tentativas."), true);
                 } else {
                     auto environment = QProcessEnvironment::systemEnvironment();
                     if (!setBackendExtractionEnvironment(environment)) {
-                        reconnect(tr("O cache para extrair o muse-backend está indisponível ou sem espaço."), true);
+                        reconnect(tr("O cache para extrair o paraelio-backend está indisponível ou sem espaço."), true);
                         return;
                     }
                     m_backend.setProcessEnvironment(environment);
-                    reconnect(tr("Iniciando o muse-backend incluído…"));
+                    reconnect(tr("Iniciando o paraelio-backend incluído…"));
                     ++m_backendStarts;
                     m_backendStartup.start(BackendStartupTimeout);
                     m_backend.start(m_backendPath, {"serve"});
