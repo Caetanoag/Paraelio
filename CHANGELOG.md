@@ -4,28 +4,36 @@
 
 ## [1.6.0]
 
-### Changed
+Paraelio Music is the new name of Paraelio. This release changes the
+user-facing identity and fixes update discovery for future versions while
+preserving existing data and integrations.
 
-- Rename the product to Paraelio Music in the interface, desktop launcher,
-  release metadata and documentation. Internal executable, installation,
-  desktop-file, QML module and backend identifiers remain unchanged, and
-  existing settings, accounts, sessions, playlists, downloads and cache are
-  preserved.
-- Use the canonical `Paraelio/music-player` release endpoints and validate
-  redirects against the repository path, GitHub asset hosts, HTTPS and the
-  redirect limit. Update discovery is fixed for 1.6.0 and later clients.
-- Publish releases as Paraelio Music while keeping the legacy-compatible
-  `paraelio-<version>-linux-x86_64.tar.gz` archive, schema 1 manifest and
-  `Paraelio <version>` CLI output.
-- Provide a verified in-place manual upgrade from 1.5.3 through the release
-  archive's `install.sh --update` path, without uninstalling. Automatic
-  discovery from 1.5.3 remains unavailable because the legacy updater rejects
-  the transferred-repository redirect.
+### Highlights
 
-### Added
+- The interface, application menu, dialogs, documentation and release titles
+  now use **Paraelio Music**.
+- Automatic update discovery uses the canonical `Paraelio/music-player`
+  endpoints and validates redirects against the repository path, GitHub asset
+  hosts, HTTPS and the redirect limit.
+- Existing Paraelio 1.5.3 installations can move to 1.6.0 with the verified
+  in-place `install.sh --update` path. Automatic discovery from 1.5.3 remains
+  unavailable because the legacy updater rejects the transferred-repository
+  redirect.
 
-- Add migration validation coverage for the published 1.5.3 archive,
-  incompatible platforms, malformed manifests and malformed archives.
+### Compatibility
+
+- Executables remain `paraelio` and `paraelio-updater`. The installation root,
+  desktop file, icon ID, QML module and backend identity are unchanged.
+- Accounts, sessions, history, playlists, downloads, cache and appearance
+  preferences are preserved.
+- Archives remain `paraelio-<version>-linux-x86_64.tar.gz` with the
+  `paraelio-linux/` root, schema 1 `update.json` and `Paraelio <version>` CLI
+  output.
+
+### Validation
+
+- Added coverage for the published 1.5.3 archive, incompatible platforms,
+  malformed manifests and malformed archives.
 
 ## [1.5.3]
 
