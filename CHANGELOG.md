@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added
+
+- The main header now provides minimize, maximize or restore and close controls
+  alongside the fullscreen toggle. The controls show tooltips, expose accessible
+  names, support keyboard activation and remain usable at the minimum window
+  width.
+
 ## [1.6.0]
 
 Paraelio Music is the new name of Paraelio. This release changes the
