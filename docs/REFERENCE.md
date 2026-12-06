@@ -3,10 +3,9 @@ Paraelio is a Linux desktop player for YouTube Music. Browse personalized
 recommendations, search for tracks and collections, and manage the playback
 queue. `muse-backend` handles playback, authentication, library access, and
 session persistence.
-The Qt Quick interface takes its circular artwork, blurred backdrop,
-artwork-derived accents, and compact control bar from the Muse Quickshell overlay.
-The radial markers show track progress. The fallback artwork comes from the
-same overlay.
+The Qt Quick interface features circular artwork, a blurred backdrop,
+artwork-derived accents, and a compact control bar.
+The radial markers show track progress.
 ## Install from a release archive
 Extract the Linux x86_64 archive and run its included installer as your
 regular user. Use the filename of your download in the first command.
